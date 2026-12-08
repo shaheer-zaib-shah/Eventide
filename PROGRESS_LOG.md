@@ -294,3 +294,15 @@ Branch `feature/module-3-registration`.
   - The registration API tests issue participant tokens directly. Logging in that many accounts tripped the login rate limiter (429) in a full run.
 - Dev DB reset with the new schema.
 - Next: design the Module 3 screens in Claude Design (register on event details, My registrations, organizer Registrations).
+
+## 2026-12-09 — Module 3: screen designs (Claude Design canvas)
+
+Claude Design canvas "Eventide Module 3 pages", same look as Modules 1–2:
+- **Register a team:** the event details page with the registration form, which has:
+  - a team name and member e-mails, plus the leader;
+  - a live team-size check;
+  - server errors shown under each field (unknown e-mail, member already registered, team name taken);
+  - a success state: place held with the hold end time, any overlap warning, and "Go to payment".
+- **Participant, My registrations:** cards with status, members, and the hold end with time left. Pay now (Module 4). Cancel asks first, and only the leader sees it.
+- **Organizer, Registrations:** event picker, status chips, counts, a registrations table, and Export CSV.
+Waiting for approval before building the screens.
