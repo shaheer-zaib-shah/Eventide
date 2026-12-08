@@ -168,3 +168,31 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 
 ### Still to do in Module 1
 - Visual pages: S1 login / sign-up, profile + change password, admin users page, admin settings, per-role home pages, app layout (top bar + role menu). Waiting for the user's Claude Design choice. Module 1 is merged into `main` only after these are built and tested.
+
+## 2026-12-08 — Module 1: login / sign-up design (Claude Design canvas)
+
+- Made a private Claude Design canvas "Eventide login and sign-up" (https://claude.ai/artifact/HwA5Qkan7JenuGFc7nW8HS) with two linked, clickable artboards: **Log in** and **Sign up**. No design system existed in the account, so the look is new: dusk navy `#17192E` brand panel, amber accent `#E0A23B` (focus rings, highlights), warm off-white page `#F6F5F1`, Space Grotesk headings + Inter body.
+- The screens follow the API already built: same error text ("Invalid email or password"), sign-up only as Participant or Sponsor (role cards switch the fields: participant → gender, university, phone; sponsor → company, optional phone), the password rule shown under the field, and the note that Admin creates organizer/judge accounts.
+- Waiting for the user's feedback on the design before building it in React.
+
+## 2026-12-08 — Module 1: remaining page designs (Claude Design canvas)
+
+- Second private canvas "Eventide Module 1 pages" (https://claude.ai/artifact/B91fhUtSjgSNXJafGJZUNn), same look as the login canvas, four clickable artboards:
+  - **App layout + home**: navy top bar (logo, NASCON 2027, user name + role linking to profile, Log out) and a white side menu built from each role's menu (SDS 6.2, same lists as `getDashboard()`); a `role` tweak switches between all five roles. Home = welcome line, three shortcut cards, and a note that the dashboard fills in later (real dashboards are Module 10).
+  - **My profile**: read-only email/role/gender, editable name, university, phone; change-password card with the server's "Current password is incorrect." error state.
+  - **Admin: users**: search + role + status filters, table (name/email, role, status badge, joined, Activate/Deactivate; no button on the admin's own row), paging, and a "New organizer or judge" form.
+  - **Admin: convention settings**: name, start/end dates, seat-hold hours (1–168) with the date-order error state.
+
+## 2026-12-08 — Module 1: screens built in React (module complete)
+
+- Design approved by the user. Fixed the canvas "date error" state: with the error switched on, the end date now shows 25 Feb 2027 (before the 1 Mar start), so the message matches the dates.
+- `client/src/styles/app.css`: the design's tokens and classes (navy, amber, off-white; Space Grotesk + Inter loaded in `index.html`). Works at phone width (menu stacks, tables scroll, two-column fields become one).
+- Shared pieces: `components/ui.jsx` (Logo, TextField with label/hint/error wired for screen readers, SelectField, ErrorAlert, SavedNote, date formatting), `AuthShell` (brand panel + Log in / Sign up tabs), `AppLayout` (top bar with convention name, user + role → profile, Log out; side menu from the server's role menu), `hooks/useConvention`.
+- Pages: `LoginPage` (session-expired note, server errors, goes back to the page the user wanted), `SignupPage` (Participant/Sponsor cards switch the fields, sends only that role's fields, logs in straight after), `HomePage` (per-role welcome + three shortcuts; real dashboards in Module 10), `ProfilePage` (fixed email/role/gender, per-role editable fields, sends only changes; change password with repeat check), `AdminUsersPage` (search/role/status filters, paging, activate/deactivate, "You" on own row, create organizer/judge), `AdminSettingsPage` (name, dates, seat-hold hours, date-order check), `NotFoundPage` (inside the app frame when logged in).
+- Routes (`App.jsx`): `/` → role home or `/login`; `/login`, `/signup`; guarded `/admin|organizer|participant|judge|sponsor` homes, `/profile`, admin-only `/admin/users`, `/admin/settings`; the Module 0 status page moved to `/status`.
+- Added dev dependency `@testing-library/user-event`.
+
+### Tests
+- Client: new `src/pages/pages.test.jsx` (16 tests against a fake API). Lint flagged a `setState` inside an effect on the users page; rewrote loading so it is worked out from which request the results answer. **Client 34/34**, lint clean, build OK.
+- End to end with the real API and Vite proxy on the dev database: admin login, sign-up, login, profile edit, admin search, deactivate → old token refused ("Account disabled"). All as expected.
+- `docs/TEST_TABLE.md`: rows T1-30 … T1-39.
