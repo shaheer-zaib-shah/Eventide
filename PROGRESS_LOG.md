@@ -68,3 +68,32 @@ GET /api/health → HTTP 200
 - Started the detailed work log in `PROGRESS_LOG.md` (below the weekly table). From now on every change in the project is recorded here.
 
 **Nothing has been committed to git yet.**
+
+### 7. Committed the setup work
+- Created branch `chore/neon-db-setup` (feature work stays off `main`, CEP rule C-07).
+- Commit `43908bc` "Connect server to Neon PostgreSQL with a pg pool and health check": `.gitignore`, `neon.ts`, root `package.json`/lock, `PROGRESS_LOG.md`, `server/.env.example`, `server/package.json`/lock, `server/src/`.
+- Checked before committing: no `.env`/`.env.local` files and no connection strings staged.
+- Left out on purpose: the deleted files in `docs/` and the untracked `CONTEXT/` folder (team decision). Not pushed yet.
+
+### 8. Wrote the implementation plan
+- Added `docs/IMPLEMENTATION_PLAN.md`: 12 phases from SRS/SDS — Phase 0 foundations (schema, error handling, repositories, middleware, React shell), then M1 users, M2 events/venues (with the planned VenueScheduler refactoring), M3 registration, M4 payments, M7 live updates (before judging/chat, which depend on it), M5 judging, M6 chat, M8 sponsorship, M9 accommodation + M10 reports, **dashboards near the end** (Phase 10, on real data; a simple per-role home page until then), Phase 11 testing and delivery.
+- Awaiting approval before committing it.
+
+### 9. Checked the plan against the proposal and changed the testing approach
+- Compared `docs/IMPLEMENTATION_PLAN.md` with every section of the proposal. Gaps found and fixed in the plan:
+  - Stored procedures were missing (proposal §4 requires procedures *and* functions) → added to Phase 0.
+  - UI tests were missing (Fahad's responsibility in §8) → Vitest + React Testing Library added.
+  - Hi-fi prototype was only at the end, but §8 schedules it for weeks 2–3 → started in Phase 0.
+  - Demographics report missing (§2) → added to Phase 9.
+  - Live room availability missing (§3) → added to Phase 9.
+  - `getDashboard()` override missing (§6) → added to the User hierarchy in Phase 1.
+  - Schedule-change notifications (§3) → created in Phase 2, pushed live from Phase 5.
+  - No mapping to the proposal timeline → added a week-by-week table.
+- Decision (user): **test at the completion of each module**, not at the end. Every phase now ends with its own test files and a test run; Phase 11 only consolidates the test table and bug log.
+- Saved the testing rule in Claude's project memory alongside the earlier logging rule.
+
+### 10. Plan finalised: module by module
+- Decision (user): build **one module at a time, completely** — its database, backend and UI, then its tests — before starting the next. The proposal's split (Fahad = UI, Shaheer = server) no longer applies; both work on whole modules.
+- Rewrote `docs/IMPLEMENTATION_PLAN.md` as Modules 0–11, each with Database / Backend / UI / Tests steps.
+- Database now grows per module: one numbered SQL file per module in `database/schema/` (+ seed files), applied by `npm run db:reset`; combined into `database/schema.sql` at delivery (the proposal's single creation script).
+- Saved the rule in Claude's project memory.
