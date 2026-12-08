@@ -5,4 +5,4 @@ Real faults found while building and testing Eventide (at least five by delivery
 | ID | Date | Module | What happened | Cause | How it was found | Fix | Fixing commit |
 |---|---|---|---|---|---|---|---|
 
-_No faults in the application code so far. Module 0's only failing test was a wrong expectation in the test itself (it expected a `TypeError` when assigning to a read-only property, which JavaScript only throws in strict mode); the test was corrected, so it is not logged as an application bug._
+_Module 0 note: Module 0's only failing test was a wrong expectation in the test itself (it expected a `TypeError` when assigning to a read-only property, which JavaScript only throws in strict mode); the test was corrected, so it is not logged as an application bug._

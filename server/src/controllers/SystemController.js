@@ -17,6 +17,12 @@ class SystemController {
     const settings = await this.#settingsService.getConvention();
     res.json({ convention: settings.toPublicJSON() });
   };
+
+  // PUT /api/settings/convention (admin)
+  updateConvention = async (req, res) => {
+    const settings = await this.#settingsService.updateConvention(req.body);
+    res.json({ convention: settings.toPublicJSON() });
+  };
 }
 
 module.exports = SystemController;
