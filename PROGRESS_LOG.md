@@ -261,3 +261,8 @@ Built the seven screens approved in the Claude Design canvas "Eventide Module 2 
   - Dev DB reset with the Module 2 schema.
   - Smoke-tested the real API on dev: organizer creates an event, a clashing event is refused (409 with the venue message), criteria saved, schedule shows the booking, publish, browse lists it. The dev DB was reset again afterwards to clear the smoke data.
 - **Still deferred:** registering (Module 3); the "LIVE" places update (Module 5).
+
+## 2026-12-08 — Module 2 merged; Module 3 branch
+
+- Merged `feature/module-2-events` into `main` with `--no-ff` (merge commit `7d68498`). On main: client 53/53, server 210/210, lint clean, build OK.
+- Created branch `feature/module-3-registration`.
