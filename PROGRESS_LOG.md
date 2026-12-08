@@ -97,3 +97,41 @@ GET /api/health → HTTP 200
 - Rewrote `docs/IMPLEMENTATION_PLAN.md` as Modules 0–11, each with Database / Backend / UI / Tests steps.
 - Database now grows per module: one numbered SQL file per module in `database/schema/` (+ seed files), applied by `npm run db:reset`; combined into `database/schema.sql` at delivery (the proposal's single creation script).
 - Saved the rule in Claude's project memory.
+
+---
+
+## 2026-12-08 — Module 0: Foundations
+
+Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
+
+### Neon branches for development and testing
+- Created Neon branches `dev` and `test` (copies of `production`, no expiry). `server/.env` now points to `dev`, new `server/.env.test` points to `test` (both git-ignored; written without printing secrets). Tests wipe and rebuild `test` on every run, so they never touch development data.
+- `ALLOW_DB_RESET=true` only in those two files: the reset script refuses to run anywhere else.
+- Removed `SEAT_HOLD_HOURS` from the env files: the seat-hold time is an Admin setting stored in the database (SRS FR-REG-01).
+
+### Database
+- `database/schema/000_foundation.sql`: `btree_gist` extension, shared `fn_touch_updated_at()` trigger function, `app_settings` single-row table (convention name/dates, seat-hold hours) with check constraints and `trg_touch_updated_at`.
+- `database/seed/000_settings.sql`: NASCON 2027, 1–7 March 2027 (placeholder dates; Admin edits them later), 48 h hold.
+- `server/scripts/db-reset.js` (`npm run db:reset`, `npm run db:reset:test`): drops the schema and applies every schema + seed file in order, in one transaction, over the direct connection.
+
+### Backend
+- Config: `src/config/env.js` (loads `.env` or `.env.test`, fails fast on missing keys).
+- Errors: `AppError` (private status/code/details, `toResponse()`) + `ValidationError` 400, `AuthError` 401, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409, `RuleViolationError` 422, `RateLimitError` 429, `ServiceUnavailableError` 503; `DbErrorMapper` (23505/23P01 → 409, 23503/23502/22P02 → 400, 23514 → 422, connection/quota → 503, named-constraint messages).
+- Middleware: `requestId`, `asyncHandler`, `validate` (zod schemas → field messages), `rateLimit` (`SlidingWindowLimiter`, `Map<key, timestamps[]>`), `errorHandler` + `notFound` (bad JSON, too-large bodies, DB errors, generic 500 with request ID).
+- Layers: `BaseRepository` (`query`, `findById`, `findAll`, `withTransaction` with rollback, identifier check) → `HealthRepository`, `SettingsRepository`; `ConventionSettings` model; `HealthService`, `SettingsService`; `SystemController`; `systemRoutes`; `container.js` wires repositories → services → controllers (injectable for tests).
+- `app.js` (`createApp`): helmet, CORS for the client origin only, 100 kB JSON limit. `server.js`: last-resort error logging and graceful shutdown.
+- Endpoints: `GET /api/health`, `GET /api/settings/convention`.
+- Tooling: ESLint (flat config), Jest + Supertest, `npm run build` = syntax check of all files.
+
+### Frontend (non-visual only)
+- Hand-written Vite + React 19 app (no template, per C-08): `apiClient` + `ApiError` + `tokenStore`, `AuthContext`, `ErrorBoundary` around every page, React Router (v8), temporary start page showing API/database status, not-found page. Vite proxies `/api` to Express.
+- **Deferred to Module 1 with the user's Claude Design choice:** layout (top bar, side menu), form fields, tables, toasts.
+- Tooling: ESLint with React hooks rules, Vitest + React Testing Library + jsdom.
+
+### Tests (module complete)
+- Server: **60/60 passed** (5 suites: error classes + DB mapper, validate + rate limit, error handler over HTTP, real app on Neon `test`, schema + BaseRepository on Neon `test`).
+- Client: **14/14 passed** (api client, error boundary, app routes).
+- Lint clean on both; `server npm run build` → "build ok: 23 files checked"; `client npm run build` → built.
+- End to end: Express + Vite dev server together; `/api/settings/convention` and `/api/health` through the Vite proxy → 200, unknown route → 404 in the error format.
+- First server run had 1 failure: a wrong expectation in my own test (assigning to a getter-only property only throws in strict mode). Test corrected; not an application bug.
+- Added `docs/TEST_TABLE.md` (20 Module 0 rows) and `docs/BUG_LOG.md` (empty so far).
