@@ -22,6 +22,16 @@ function authenticate({ authService }) {
   };
 }
 
+// For public pages that show more to a logged-in user (e.g. an organizer's own
+// draft): no header -> carry on as a visitor; a header -> it must be valid.
+function optionalAuthenticate({ authService }) {
+  const required = authenticate({ authService });
+  return function optionalAuthenticateRequest(req, res, next) {
+    if (!req.get('Authorization')) return next();
+    return required(req, res, next);
+  };
+}
+
 function authorize(...roles) {
   const allowed = new Set(roles);
   return function authorizeRole(req, res, next) {
@@ -33,4 +43,4 @@ function authorize(...roles) {
   };
 }
 
-module.exports = { authenticate, authorize, bearerToken };
+module.exports = { authenticate, optionalAuthenticate, authorize, bearerToken };

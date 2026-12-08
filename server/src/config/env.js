@@ -24,6 +24,8 @@ const config = Object.freeze({
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   bcryptCost: Number(process.env.BCRYPT_COST) || 10,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // Time zone used to show times in messages and to cut the venue timeline into days.
+  timeZone: process.env.TZ || 'Asia/Karachi',
 });
 
 module.exports = config;

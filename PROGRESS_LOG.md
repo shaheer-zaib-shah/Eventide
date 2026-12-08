@@ -216,3 +216,48 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - Added the missing client test for FR-UM-09: when the server rejects the token mid-session, the app goes to the login page with "Your session has expired. Please log in again." and the token is cleared; a normal logout shows no such message (T1-40). Client 36/36.
 - Checked the user's report of "no tables in Neon": the tables (`app_settings`, `users`) are on the `dev` and `test` branches, which the app uses; the Neon console opens on the default `production` branch, which has never been used. No data problem.
 - Deleted the merged branch `fix/multi-event-settings` (local and GitHub).
+
+## 2026-12-08 — Module 2 (Events & Venue Scheduling): database and API
+
+Branch `feature/module-2-events`.
+- **Database** (`020_events.sql`, seed `020_venues.sql`): `venues` (unique name ignoring case, archived flag), `events` (own time window, team sizes 2–10 check, fee/prize/entries checks), `event_rounds` with the exclusion constraint `event_rounds_no_overlap` (active rounds only, back-to-back allowed) and a trigger keeping rounds inside the event window, `round_criteria`. Six starter venues seeded. No convention dates (multi-event decision).
+- **Models:** `TimeSlot` (overlaps / contains / describe in Pakistan time), `Venue`, `Event` (seats needed, status steps, registration open), `EventRound` + `Criterion` (weights = 100).
+- **API:** venues CRUD (Admin; delete refused with upcoming bookings, past-only venues archived, capacity cut refused below an upcoming event's need); `GET /api/venues/schedule?date=` timeline; events: public browse with category/search, detail (drafts only for owner/Admin), create (DRAFT + "Main" round), edit (re-checks every round; Main moves with the event; fee/type fixed after publishing), status flow (cancel frees venue slots), my events, add/move/delete rounds, replace criteria.
+- **Refactoring for the report (SDS 3.6):** commit `0cc1061` has the clash and capacity checks written twice inside `EventController`; commit `db14995` extracts them into `VenueScheduler` (Map<venueId, Booking[]>, loop with `TimeSlot.overlaps`). Same API tests pass before and after.
+- **Deferred:** FR-EV-06's "notify every registered participant" needs registrations (Module 3) and notifications (Module 5); the hook point is in `EventService.updateEvent`. Seats left shows the maximum until Module 3 counts registrations.
+- Also removed the last NASCON wording (README, package descriptions); added `TZ` to config for time messages.
+- Tests: **server 210/210** (new: 45 API, 10 DB, 18 unit), lint clean. T2-01..T2-27 in TEST_TABLE.
+- Next: UI screens (S3 browse, S4 event details, S9 create event + venue schedule, Admin venues) — designing them in Claude Design first.
+
+## 2026-12-08 — Module 2: screens built in React (module complete)
+
+Built the seven screens approved in the Claude Design canvas "Eventide Module 2 pages".
+- **Shared pieces:**
+  - `api/eventsApi.js` (events and venues calls).
+  - `lib/eventFormat.js` (labels, local dates and times, PKR, places left, seats needed).
+  - `hooks/useApi.js` (load, reload, ignore stale answers).
+  - `components/eventUi.jsx` (category tag, status badge, places meter, back link).
+  - `components/PublicLayout.jsx` (frame for visitors).
+  - CSS added to `styles/app.css`.
+- **Pages:**
+  - **Browse events** (`/events`) and **event details** (`/events/:id`): open to everyone. Visitors see the public frame; logged-in users see their app frame.
+  - **My events** (`/organizer/events`): status tabs. The Admin sees every organizer's events.
+  - **Create event** (`/organizer/events/new`), built on `components/EventForm.jsx`:
+    - Live venue check: that day's bookings on a lane, a clash message, and seats needed against capacity.
+    - Save stays disabled while the check shows a problem; the server checks again on save.
+  - **Manage event** (`/organizer/events/:id`):
+    - Status steps, Publish / next step, and Cancel event (asks first).
+    - Edit details, using the same form.
+    - Rounds: change, remove, add.
+    - Criteria editor with a live weights total; it saves only at 100.
+  - **Venue schedule** (`/organizer/venues`): day timeline per venue. Own events are solid, others grey, drafts dashed; previous and next day buttons.
+  - **Admin venues** (`/admin/venues`): add, change, delete. The 409 message is shown when a venue has upcoming bookings; a venue used only in the past is reported as archived.
+- **Server:** event summaries now carry `venue {name, others}` (the first round's venue), so browse cards can show where an event is. The API test checks it.
+- **Tests:**
+  - New client file `pages/events.test.jsx`: 17 tests, T2-28..T2-40.
+  - The old "menu page not built yet" test now uses `/payments`, because `/events` is a real page.
+  - Totals: **client 53/53**, **server 210/210**, lint clean, build OK.
+- **Checks:**
+  - Dev DB reset with the Module 2 schema.
+  - Smoke-tested the real API on dev: organizer creates an event, a clashing event is refused (409 with the venue message), criteria saved, schedule shows the booking, publish, browse lists it. The dev DB was reset again afterwards to clear the smoke data.
+- **Still deferred:** registering (Module 3); the "LIVE" places update (Module 5).
