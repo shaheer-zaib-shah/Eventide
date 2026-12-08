@@ -70,3 +70,4 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T1-37 | Admin users page | List, deactivate, role filter, create judge | "You" on own row, badge → Inactive, `role=judge` in query, staff form sent | as expected | Pass | client `pages` |
 | T1-38 | Admin settings page | End before start; then a valid end date | Error, no API call; then saved | as expected | Pass | client `pages` |
 | T1-39 | End to end | Real API + Vite proxy on the dev database | Admin login, sign-up, login, profile edit, search, deactivate → token refused | as expected | Pass | manual smoke script |
+| T1-40 | FR-UM-09 expired session | Token rejected (401) while saving the profile | Login page with "Your session has expired. Please log in again.", token cleared; a normal logout shows no such message | as expected | Pass | client `pages` |
