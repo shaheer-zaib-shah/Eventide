@@ -338,3 +338,34 @@ Built the three screens approved in the "Eventide Module 3 pages" canvas.
 
 - Merged `feature/module-3-registration` into `main` with `--no-ff` (merge commit `a47f5ff`). On main: client 60/60, server 245/245, lint clean, build OK.
 - Created branch `feature/module-4-payments`.
+
+## 2026-12-09 — Module 4: Payments and Finance, backend
+
+Branch `feature/module-4-payments`. Built from SRS 3.4 (FR-PAY-01..07), UC-06, UC-07 and SDS 3.2 / 4.3.
+- **Database** `database/schema/040_payments.sql`:
+  - Enums `payment_type`, `payment_method`, `payment_status`.
+  - Table `payments`. The amount is set by the server. A rejection must have a reason.
+  - Unique index on the transaction reference, ignoring case and spaces (FR-PAY-05).
+  - At most one verified payment and one pending payment per registration (FR-PAY-07).
+  - Table `payment_receipts` keeps the receipt in the database (JPG/PNG/PDF, 2 MB max), so it moves with Neon branches without needing file storage.
+  - The registration trigger now marks a verified payment REFUND_PENDING when its registration is cancelled (FR-REG-07).
+  - `fn_expire_holds()` no longer expires a registration whose payment is waiting for review. After a rejection the hold runs on as normal.
+- **Models** `models/payments/`:
+  - Abstract `Payment`: verify and reject only while pending; rules for who may review or see a payment.
+  - `RegistrationPayment`: `calculateAmount` returns the event fee (per person or per team). `onVerified` confirms the registration, or marks a refund if the registration was cancelled meanwhile.
+  - `Receipt`: the file type is read from the file's first bytes; file names are made safe.
+  - `PaymentFactory`.
+  - Sponsorship and accommodation payments will slot into the same hierarchy in their modules.
+- **API**:
+  - `POST /api/payments`: multipart form with an optional `receipt` file. An `amount` field is refused.
+  - `GET /api/payments/mine`.
+  - `GET /api/payments`: organizer sees own events, Admin sees all. Filters: status, type, eventId, from, to, page.
+  - `GET /api/payments/:id` and `GET /api/payments/:id/receipt` (download).
+  - `PATCH /api/payments/:id/verify` and `PATCH /api/payments/:id/reject` (with reason).
+  - `GET /api/registrations/:id/payment`: the amount to pay and the payments made so far.
+  - Only the team leader pays for a team.
+  - Verify and reject lock the registration first, then the payment, in the same order as cancel, so the two cannot deadlock.
+- **New dependency:** `multer` 2.5 (uploads in memory, size limit enforced while the upload arrives). `npm audit --omit=dev` reports 0 vulnerabilities.
+- **Not done yet:** live notifications to the organizer and payer (UC-06 step 3, UC-07 step 4) come with live updates in Module 5.
+- **Tests:** `api/payments` (14), `db/payments` (5), `unit/payments` (7), rows T4-01..T4-17. **Server 271/271**, lint clean.
+- **Next:** design the payment screens in Claude Design for approval.

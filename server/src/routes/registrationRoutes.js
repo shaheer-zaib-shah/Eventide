@@ -3,14 +3,17 @@ const asyncHandler = require('../middleware/asyncHandler');
 const validate = require('../middleware/validate');
 const { authorize } = require('../middleware/auth');
 const s = require('../validation/registrationSchemas');
+const { addRegistrationPaymentRoutes } = require('./paymentRoutes');
 
 // /api/registrations — a participant's own registrations.
-function registrationRoutes({ registrationController }, { authenticate }) {
+function registrationRoutes(controllers, { authenticate }) {
+  const { registrationController } = controllers;
   const router = express.Router();
   const participant = [authenticate, authorize('participant')];
 
   router.get('/mine', ...participant, asyncHandler(registrationController.mine));
   router.delete('/:id', ...participant, validate({ params: s.registrationIdParams }), asyncHandler(registrationController.cancel));
+  addRegistrationPaymentRoutes(router, controllers, { authenticate });
   return router;
 }
 

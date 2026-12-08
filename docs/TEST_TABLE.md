@@ -153,3 +153,25 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T3-30 | FR-REG-07 (UI) | Cancel from My registrations; member's view; tabs | Asks first, then DELETE and notice, card moves to Past; member sees "Only the team leader can cancel." | as expected | Pass | client `registrations` |
 | T3-31 | FR-REG-08 (UI) | Organizer Registrations: picker, counts, status chip, other event | Drafts not offered; counts of active entries and people; filter; individual event lists e-mails | as expected | Pass | client `registrations` |
 | T3-32 | FR-REG-08 CSV (UI) | Export CSV | File downloaded with the server's file name | as expected | Pass | client `registrations` |
+
+## Module 4 — Payments and Finance (server; run 2026-12-09: server 271/271 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T4-01 | FR-PAY-01 quote | Payer opens what to pay for a pending registration | Amount = event fee, worked out by the server | as expected | Pass | `api/payments` |
+| T4-02 | FR-PAY-01 | Submit with `amount: 1` in the request | 400 "amount: is worked out by the server; do not send it"; without it 201 with amount = fee | as expected | Pass | `api/payments` |
+| T4-03 | FR-PAY-01 team | Team leader pays; a member tries | Leader 201, one fee per team; member 403 | as expected | Pass | `api/payments` |
+| T4-04 | FR-PAY-02 receipt | .exe renamed .png; 5 MB PDF; PDF named `../../bank slip.exe` | 400 wrong type; 400 over 2 MB; 201 stored as `bank-slip.pdf`, download returns the same bytes | as expected | Pass | `api/payments` |
+| T4-05 | FR-PAY-05 | Reuse a transaction reference (other case, spaces) | 409 on `transactionRef` | as expected | Pass | `api/payments` |
+| T4-06 | UC-06 2b, 1a | Second payment while one waits; pay after the hold ended | 409; 422 "Registration expired, register again." | as expected | Pass | `api/payments` |
+| T4-07 | Access | Stranger pays for someone's registration; organizer submits; method `cash` | 404; 403; 400 on `method` | as expected | Pass | `api/payments` |
+| T4-08 | FR-PAY-03, 04, BR-10 | Organizer verifies | Payment VERIFIED, registration CONFIRMED, hold cleared | as expected | Pass | `api/payments` |
+| T4-09 | FR-PAY-07, UC-07 | Verify again; pay again for the confirmed registration | 409; 409 "already paid and confirmed" | as expected | Pass | `api/payments` |
+| T4-10 | UC-07 exceptions | Organizer of another event verifies; payer verifies; Admin verifies | 404 (not visible); 403; 200 | as expected | Pass | `api/payments` |
+| T4-11 | FR-PAY-03 reject | Reject with no reason, then with a reason | 400; REJECTED with reason in payer's history; registration stays pending; payer can pay again | as expected | Pass | `api/payments` |
+| T4-12 | FR-REG-06 with payments | Hold ends while a payment waits; then it is rejected | Kept pending; expires after the rejection | as expected | Pass | `api/payments`, `db/payments` |
+| T4-13 | FR-REG-07 refund | Cancel a confirmed, paid registration | `refundDue: true`, payment REFUND_PENDING | as expected | Pass | `api/payments`, `db/payments` |
+| T4-14 | FR-PAY-04 | Verify after the registration was cancelled | Outcome `refund_due`, nothing confirmed | as expected | Pass | `api/payments`, `unit/payments` |
+| T4-15 | FR-PAY-06 | Organizer list; Admin filter by status, type, event, dates; payer history; bad filter | Own events only; filtered rows and total; own payments; participant 403; 400 | as expected | Pass | `api/payments` |
+| T4-16 | DB rules | Duplicate ref, second verified/pending, reject without reason, negative amount, bad receipt type/size | Each refused by its named constraint | as expected | Pass | `db/payments` |
+| T4-17 | Models | Abstract Payment, state changes, reviewer rules, receipt bytes and names, factory | As specified | as expected | Pass | `unit/payments` |
