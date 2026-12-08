@@ -385,3 +385,16 @@ Claude Design canvas "Eventide Module 4 pages" (https://claude.ai/artifact/GLbeD
 - **Open question:** the "Where to send it" box is a placeholder. The events have no payment-account field yet.
 
 Waiting for approval before building the React screens.
+
+## 2026-12-09 — Tests moved beside the files they test
+
+You asked for each test file to sit beside the file it tests.
+- **Server:**
+  - Route tests: `src/routes/<x>Routes.test.js`.
+  - Model, service, middleware and error tests: beside their own files, split by class, e.g. `models/payments/Receipt.test.js`, `services/HoldExpiryJob.test.js`.
+  - Database tests: beside their SQL files, e.g. `database/schema/040_payments.test.js`.
+  - Shared helpers stay in `server/tests/helpers.js` and `globalSetup.js`. Jest now looks in `server/src` and `database/`.
+- **Client:** the three multi-page files are split into one file per page or component, e.g. `pages/MyRegistrationsPage.test.jsx`, `components/RegisterPanel.test.jsx`.
+- **How it was done:** a script split each file by describe block and gave each new file only the imports and helpers it uses. The test code itself is unchanged.
+- **Docs:** `docs/TEST_TABLE.md` now has a table mapping the old file names in earlier rows to the new files.
+- **Check:** I ran everything once from the new places to make sure nothing broke. Server 271/271, client 60/60 (same counts as before), lint clean.

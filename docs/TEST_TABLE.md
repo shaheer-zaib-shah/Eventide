@@ -2,6 +2,23 @@
 
 Rows are added when each module is completed. "Actual" is the observed result of the automated test run named in "Test". Server tests: `cd server && npm test` (Jest + Supertest, Neon `test` branch). Client tests: `cd client && npm test` (Vitest + React Testing Library).
 
+**Where the tests are (from 2026-12-09).** Every test file sits beside the file it tests. Rows written before that date name the old grouped files; this is where those tests now live:
+
+| Old name in the rows below | File now |
+|---|---|
+| server `api/auth`, `api/users`, `api/events`, `api/registrations`, `api/payments`, `api/system` | `server/src/routes/<name>Routes.test.js` (e.g. `routes/paymentRoutes.test.js`) |
+| server `api/errorHandling` | `server/src/middleware/errorHandler.test.js` |
+| server `db/foundation`, `db/users`, `db/events`, `db/registrations`, `db/payments` | `database/schema/000_foundation.test.js`, `010_users.test.js`, `020_events.test.js`, `030_registrations.test.js`, `040_payments.test.js` |
+| server `unit/middleware` | `server/src/middleware/validate.test.js`, `rateLimit.test.js` |
+| server `unit/errors` | `server/src/errors/AppError.test.js`, `DbErrorMapper.test.js` |
+| server `unit/users` | `server/src/models/users/User.test.js`, `UserFactory.test.js` |
+| server `unit/events` | `server/src/models/events/TimeSlot.test.js`, `Event.test.js` (Event and EventRound), `server/src/services/VenueScheduler.test.js` |
+| server `unit/registrations` | `server/src/models/registrations/Team.test.js`, `Registration.test.js`, `server/src/services/HoldExpiryJob.test.js` |
+| server `unit/payments` | `server/src/models/payments/Payment.test.js`, `RegistrationPayment.test.js`, `Receipt.test.js`, `PaymentFactory.test.js` |
+| client `pages` | `client/src/pages/LoginPage.test.jsx`, `SignupPage`, `ProfilePage`, `AdminUsersPage`, `AdminSettingsPage`, `client/src/components/AppLayout.test.jsx` |
+| client `events` | `client/src/pages/BrowseEventsPage.test.jsx`, `EventDetailsPage`, `MyEventsPage`, `CreateEventPage`, `ManageEventPage`, `VenueSchedulePage`, `AdminVenuesPage` |
+| client `registrations` | `client/src/components/RegisterPanel.test.jsx`, `client/src/pages/MyRegistrationsPage.test.jsx`, `EventRegistrationsPage.test.jsx` |
+
 ## Module 0 — Foundations (run 2026-12-08: server 60/60 passed, client 14/14 passed)
 
 | ID | Case | Input | Expected | Actual | Result | Test |
