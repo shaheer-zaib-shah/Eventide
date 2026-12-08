@@ -15,6 +15,7 @@ const SettingsService = require('./services/SettingsService');
 const AuthService = require('./services/AuthService');
 const UserService = require('./services/UserService');
 const VenueService = require('./services/VenueService');
+const VenueScheduler = require('./services/VenueScheduler');
 const EventService = require('./services/EventService');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
@@ -38,13 +39,15 @@ function buildContainer({ db = pool } = {}) {
   };
 
   const deps = { ...repositories, ...helpers };
+  const venueScheduler = new VenueScheduler(deps);
   const services = {
     healthService: new HealthService(deps),
     settingsService: new SettingsService(deps),
     authService: new AuthService(deps),
     userService: new UserService(deps),
     venueService: new VenueService(deps),
-    eventService: new EventService(deps),
+    venueScheduler,
+    eventService: new EventService({ ...deps, venueScheduler }),
   };
 
   const controllers = {
@@ -52,8 +55,7 @@ function buildContainer({ db = pool } = {}) {
     authController: new AuthController(services),
     userController: new UserController(services),
     venueController: new VenueController(services),
-    // For now the controller reads venue bookings itself (clash and capacity checks).
-    eventController: new EventController({ ...services, venueRepository: repositories.venueRepository }),
+    eventController: new EventController(services),
   };
 
   const middleware = {

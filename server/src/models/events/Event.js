@@ -130,6 +130,10 @@ class Event {
     return [...this.#rounds];
   }
 
+  describeSeats() {
+    return Event.describeSeats({ type: this.#type, maxEntries: this.#maxEntries, maxTeamSize: this.#maxTeamSize });
+  }
+
   seatsNeeded() {
     return Event.seatsNeeded({ type: this.#type, maxEntries: this.#maxEntries, maxTeamSize: this.#maxTeamSize });
   }

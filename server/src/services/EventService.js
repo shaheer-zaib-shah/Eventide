@@ -1,4 +1,6 @@
-// Events and rounds (FR-EV-01, FR-EV-05, FR-EV-07).
+// Events and rounds (FR-EV-01, FR-EV-05, FR-EV-07). Venue booking rules are
+// delegated to VenueScheduler.
+const Event = require('../models/events/Event');
 const TimeSlot = require('../models/events/TimeSlot');
 const { EventRound } = require('../models/events/EventRound');
 const P = require('../models/users/permissions');
@@ -8,9 +10,11 @@ const FIRST_ROUND_NAME = 'Main';
 
 class EventService {
   #events;
+  #scheduler;
 
-  constructor({ eventRepository }) {
+  constructor({ eventRepository, venueScheduler }) {
     this.#events = eventRepository;
+    this.#scheduler = venueScheduler;
   }
 
   async browse(filters) {
@@ -34,6 +38,12 @@ class EventService {
 
   // FR-EV-01: saved as DRAFT with a first round "Main" in the same venue and time.
   async createEvent(organizer, data) {
+    await this.#scheduler.assertCanBook({
+      venueId: data.venueId,
+      slot: new TimeSlot(data.startsAt, data.endsAt),
+      seats: Event.seatsNeeded(data),
+      seatsLabel: Event.describeSeats(data),
+    });
     const eventId = await this.#events.withTransaction(async (client) => {
       const id = await this.#events.create({ ...data, organizerId: organizer.getId() }, client);
       await this.#events.createRound(
@@ -48,8 +58,15 @@ class EventService {
   // FR-EV-05: a round lies inside the event's window; its criteria weigh 100.
   async addRound(user, eventId, data) {
     const event = await this.getManageable(user, eventId);
-    this.#assertInsideWindow(event, new TimeSlot(data.startsAt, data.endsAt));
+    const slot = new TimeSlot(data.startsAt, data.endsAt);
+    this.#assertInsideWindow(event, slot);
     if (data.criteria) this.#assertWeights(data.criteria);
+    await this.#scheduler.assertCanBook({
+      venueId: data.venueId,
+      slot,
+      seats: event.seatsNeeded(),
+      seatsLabel: event.describeSeats(),
+    });
 
     await this.#events.withTransaction(async (client) => {
       const roundId = await this.#events.createRound({ eventId, ...data }, client);
