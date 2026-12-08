@@ -369,3 +369,19 @@ Branch `feature/module-4-payments`. Built from SRS 3.4 (FR-PAY-01..07), UC-06, U
 - **Not done yet:** live notifications to the organizer and payer (UC-06 step 3, UC-07 step 4) come with live updates in Module 5.
 - **Tests:** `api/payments` (14), `db/payments` (5), `unit/payments` (7), rows T4-01..T4-17. **Server 271/271**, lint clean.
 - **Next:** design the payment screens in Claude Design for approval.
+
+## 2026-12-09 — Module 4: screen designs for approval
+
+Claude Design canvas "Eventide Module 4 pages" (https://claude.ai/artifact/GLbeDChBoUSCsbZsrLr6TD), in the same look as Modules 1–3. The boards are clickable.
+- **Pay for a registration** (participant):
+  - Summary: event, entry, amount worked out by the server, hold time.
+  - Form: method (Bank transfer / JazzCash / EasyPaisa), transaction reference, optional receipt (JPG/PNG/PDF, 2 MB).
+  - States shown: reused-reference error, "sent for checking", and a rejected payment with the organizer's reason.
+- **Verify payments** (organizer; the Admin gets the same page for every event plus a Type filter):
+  - Status chips, event and date filters.
+  - Table: payer, item, amount, method and reference, receipt download, status.
+  - Verify, or Reject with a reason entered inline; a notice after each decision.
+- **Payment history** (participant): a "Pay now" banner for a pending registration; status chips; a table with the rejection reason or refund note.
+- **Open question:** the "Where to send it" box is a placeholder. The events have no payment-account field yet.
+
+Waiting for approval before building the React screens.
