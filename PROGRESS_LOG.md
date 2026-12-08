@@ -196,3 +196,17 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - Client: new `src/pages/pages.test.jsx` (16 tests against a fake API). Lint flagged a `setState` inside an effect on the users page; rewrote loading so it is worked out from which request the results answer. **Client 34/34**, lint clean, build OK.
 - End to end with the real API and Vite proxy on the dev database: admin login, sign-up, login, profile edit, admin search, deactivate → old token refused ("Account disabled"). All as expected.
 - `docs/TEST_TABLE.md`: rows T1-30 … T1-39.
+
+## 2026-12-08 — Module 1 merged; Module 2 branch
+
+- Merged `feature/module-1-users` into `main` with `--no-ff` ("Merge Module 1: user management", f9de23e). On `main`: server 133/133, client 34/34, both lints clean, client build OK. Pushed `main`.
+- Created and pushed `feature/module-2-events` (Events & Venue Scheduling).
+
+## 2026-12-08 — Fix: Eventide is a multi-event platform, not one convention
+
+- **User decision:** remove "NASCON" (the project's earlier name) everywhere, and stop treating Eventide as a site for one convention. Organizers list many independent events; participants register for any of them. The SRS's convention-date rules (FR-EV-02, FR-ACC-01) are dropped/replaced (see "Scope decision" in `docs/IMPLEMENTATION_PLAN.md`).
+- Done on branch `fix/multi-event-settings` (from `main`, since it changes code already merged).
+- Database: `app_settings` now holds only `seat_hold_hours` (+ single-row and 1–168 checks); convention name/date columns and their date-order check removed; seed inserts 48 h. Dev database rebuilt.
+- Server: `ConventionSettings` → `PlatformSettings` (seat-hold hours only); endpoints are now `GET /api/settings` and admin `PUT /api/settings` (`{ seatHoldHours }`, strict: other fields refused); convention constraint message removed from `DbErrorMapper`.
+- Client: removed the convention name from the top bar, the "NASCON 2027 · Bahria University" lines and "convention" wording from login, sign-up, home and profile; page title is now "Eventide". Admin **Settings** page shows only the seat-hold time. `/status` checks only API health. `useConvention` → `usePlatformSettings`.
+- Tests updated for the new settings (and to check no convention fields remain): **server 137/137**, **client 35/35**, lints clean, client build OK.

@@ -176,7 +176,7 @@ export function ProfilePage() {
           </div>
         </dl>
         <p className="field-hint" style={{ marginTop: -8 }}>
-          Email, role and gender can&apos;t be changed here. Ask the convention admin if one is wrong.
+          Email, role and gender can&apos;t be changed here. Ask the admin if one is wrong.
         </p>
         <DetailsForm user={user} onSaved={refreshUser} />
       </section>

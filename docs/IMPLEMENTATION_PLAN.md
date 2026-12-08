@@ -28,7 +28,7 @@ Build order for Assignment 4, derived from the approved proposal, SRS v1.0 and S
 ---
 
 ## Module 0 — Foundations
-- **Database:** `db:reset` runner, `btree_gist` extension, app settings table (convention dates, seat-hold hours).
+- **Database:** `db:reset` runner, `btree_gist` extension, app settings table (platform-wide seat-hold hours; no convention dates — see "Scope decision" below).
 - **Backend:** error hierarchy (`AppError` → `ValidationError`, `AuthError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `RuleViolationError`, `RateLimitError`), `DbErrorMapper`, central error handler, async wrapper, request IDs, body limits; `BaseRepository` (`findById`, `findAll`, `query`, `withTransaction`); `validate` and `rateLimit` middleware; `helmet`, CORS.
 - **UI:** Vite + React app, router, `apiClient` (JWT, typed errors, 401 → login), `AuthContext`, `ErrorBoundary`. **Visual parts wait for the design chosen in Claude Design** — layout (top bar + side menu, drawer < 768 px), `FormField`, `DataTable`, toasts — and are built at the start of Module 1 with the chosen design.
 - **Tests:** malformed JSON → 400; unknown error → generic 500 and server stays up; `DbErrorMapper` codes; health check; layout renders and collapses on mobile.
@@ -98,3 +98,12 @@ Build order for Assignment 4, derived from the approved proposal, SRS v1.0 and S
 - Combine the module SQL files into `database/schema.sql`; full test-suite run; finalise test table (≥ 15 cases) and bug log (≥ 5 faults with fixing commits); refactoring write-up.
 - `docs/API.md`, README (description, stack, setup, database setup, members, screenshots), NFR checks (360–1920 px, Lighthouse ≥ 90, load test), hi-fi prototype export + link.
 - Report, SRS/SDS updates where the build differs (e.g. PostgreSQL 18), tag `v1.0`, deliverable zip.
+
+## Scope decision (2026-12-08): Eventide is a general multi-event platform
+
+The SRS was written as "the NASCON Event Management System" and ties every event to one convention's dates (FR-EV-02 "times inside the convention dates", FR-ACC-01 "dates within the convention dates"). The user decided Eventide is **not** tied to NASCON or to any single convention: organizers list any number of independent events and participants register for the ones they choose. So:
+
+- No convention name or dates exist anywhere. `app_settings` keeps only platform-wide rules (seat-hold hours).
+- FR-EV-02 (Module 2): an event's own start/end times are validated (end after start, not in the past when published); there is no outer convention window.
+- FR-ACC-01 (Module 9): check-in/check-out must fall within the dates of the events the participant is confirmed in (proposed; confirm when Module 9 starts).
+- No NASCON or Bahria University branding in the app.

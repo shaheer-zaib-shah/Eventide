@@ -206,34 +206,32 @@ describe('deactivate / reactivate (FR-UM-07)', () => {
   });
 });
 
-describe('convention settings (Admin, UC-17)', () => {
-  const valid = { name: 'NASCON 2027', startsOn: '2027-03-02', endsOn: '2027-03-08', seatHoldHours: 24 };
+describe('platform settings (Admin)', () => {
+  afterAll(() => request(app).put('/api/settings').set(auth(admin)).send({ seatHoldHours: 48 }));
 
-  afterAll(() =>
-    request(app)
-      .put('/api/settings/convention')
-      .set(auth(admin))
-      .send({ name: 'NASCON 2027', startsOn: '2027-03-01', endsOn: '2027-03-07', seatHoldHours: 48 })
-  );
-
-  test('admin updates dates and seat-hold time', async () => {
-    const res = await request(app).put('/api/settings/convention').set(auth(admin)).send(valid);
+  test('admin changes the seat-hold time', async () => {
+    const res = await request(app).put('/api/settings').set(auth(admin)).send({ seatHoldHours: 24 });
     expect(res.status).toBe(200);
-    expect(res.body.convention).toEqual(valid);
+    expect(res.body.settings).toEqual({ seatHoldHours: 24 });
   });
 
-  test('end before start -> 400 on endsOn', async () => {
-    const res = await request(app)
-      .put('/api/settings/convention')
-      .set(auth(admin))
-      .send({ ...valid, endsOn: '2027-02-01' });
+  test.each([0, 169, 2.5, '48'])('seat-hold %p -> 400 on seatHoldHours', async (value) => {
+    const res = await request(app).put('/api/settings').set(auth(admin)).send({ seatHoldHours: value });
     expect(res.status).toBe(400);
-    expect(res.body.error.details.field).toBe('endsOn');
+    expect(res.body.error.details.field).toBe('seatHoldHours');
+  });
+
+  test('convention fields are not accepted (Eventide is not tied to one event) -> 400', async () => {
+    const res = await request(app)
+      .put('/api/settings')
+      .set(auth(admin))
+      .send({ seatHoldHours: 48, startsOn: '2027-03-01' });
+    expect(res.status).toBe(400);
   });
 
   test('participant cannot change settings -> 403', async () => {
     const { token } = await newParticipant();
-    const res = await request(app).put('/api/settings/convention').set(auth(token)).send(valid);
+    const res = await request(app).put('/api/settings').set(auth(token)).send({ seatHoldHours: 24 });
     expect(res.status).toBe(403);
   });
 });

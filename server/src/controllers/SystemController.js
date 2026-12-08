@@ -13,15 +13,16 @@ class SystemController {
     res.json(await this.#healthService.check());
   };
 
-  convention = async (req, res) => {
-    const settings = await this.#settingsService.getConvention();
-    res.json({ convention: settings.toPublicJSON() });
+  // GET /api/settings
+  settings = async (req, res) => {
+    const settings = await this.#settingsService.getSettings();
+    res.json({ settings: settings.toPublicJSON() });
   };
 
-  // PUT /api/settings/convention (admin)
-  updateConvention = async (req, res) => {
-    const settings = await this.#settingsService.updateConvention(req.body);
-    res.json({ convention: settings.toPublicJSON() });
+  // PUT /api/settings (admin)
+  updateSettings = async (req, res) => {
+    const settings = await this.#settingsService.updateSettings(req.body);
+    res.json({ settings: settings.toPublicJSON() });
   };
 }
 
