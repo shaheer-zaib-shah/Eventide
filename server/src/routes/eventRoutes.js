@@ -3,8 +3,10 @@ const asyncHandler = require('../middleware/asyncHandler');
 const validate = require('../middleware/validate');
 const { authorize } = require('../middleware/auth');
 const s = require('../validation/eventSchemas');
+const { addEventRegistrationRoutes } = require('./registrationRoutes');
 
-function eventRoutes({ eventController }, { authenticate, optionalAuthenticate }) {
+function eventRoutes(controllers, { authenticate, optionalAuthenticate }) {
+  const { eventController } = controllers;
   const router = express.Router();
 
   const manage = [authenticate, authorize('organizer', 'admin')];
@@ -48,6 +50,8 @@ function eventRoutes({ eventController }, { authenticate, optionalAuthenticate }
     validate({ params: s.roundParams, body: s.criteriaBody }),
     asyncHandler(eventController.setCriteria)
   );
+  // Module 3: register for an event; organizers list and export registrations.
+  addEventRegistrationRoutes(router, controllers, { authenticate });
   return router;
 }
 

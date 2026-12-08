@@ -79,7 +79,7 @@ class Event {
       window: new TimeSlot(row.starts_at, row.ends_at),
       status: row.status,
       rounds,
-      // Module 3 fills this from confirmed and held registrations.
+      // Confirmed and held registrations (v_event_seats).
       entriesTaken: Number(row.entries_taken ?? 0),
       firstRoundAt: row.first_round_at ?? null,
       venueSummary: row.first_venue_name ? { name: row.first_venue_name, others: Math.max(0, (row.venue_count ?? 1) - 1) } : null,
@@ -131,6 +131,15 @@ class Event {
 
   get rounds() {
     return [...this.#rounds];
+  }
+
+  get entriesTaken() {
+    return this.#entriesTaken;
+  }
+
+  // Team size limits of a team event (FR-REG-02).
+  teamLimits() {
+    return { minTeamSize: this.#minTeamSize, maxTeamSize: this.#maxTeamSize };
   }
 
   describeSeats() {
