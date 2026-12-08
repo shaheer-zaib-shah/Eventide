@@ -210,3 +210,9 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - Server: `ConventionSettings` → `PlatformSettings` (seat-hold hours only); endpoints are now `GET /api/settings` and admin `PUT /api/settings` (`{ seatHoldHours }`, strict: other fields refused); convention constraint message removed from `DbErrorMapper`.
 - Client: removed the convention name from the top bar, the "NASCON 2027 · Bahria University" lines and "convention" wording from login, sign-up, home and profile; page title is now "Eventide". Admin **Settings** page shows only the seat-hold time. `/status` checks only API health. `useConvention` → `usePlatformSettings`.
 - Tests updated for the new settings (and to check no convention fields remain): **server 137/137**, **client 35/35**, lints clean, client build OK.
+
+## 2026-12-08 — Module 1 follow-ups
+
+- Added the missing client test for FR-UM-09: when the server rejects the token mid-session, the app goes to the login page with "Your session has expired. Please log in again." and the token is cleared; a normal logout shows no such message (T1-40). Client 36/36.
+- Checked the user's report of "no tables in Neon": the tables (`app_settings`, `users`) are on the `dev` and `test` branches, which the app uses; the Neon console opens on the default `production` branch, which has never been used. No data problem.
+- Deleted the merged branch `fix/multi-event-settings` (local and GitHub).
