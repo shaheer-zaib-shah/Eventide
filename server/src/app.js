@@ -1,25 +1,27 @@
+// Builds the Express app. Kept separate from server.js so tests can create the
+// app with Supertest without opening a port.
 const express = require('express');
-const pool = require('./db/pool');
+const helmet = require('helmet');
+const cors = require('cors');
+const config = require('./config/env');
+const requestId = require('./middleware/requestId');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
+const systemRoutes = require('./routes/systemRoutes');
 
-const app = express();
-app.use(express.json({ limit: '100kb' }));
+function createApp({ controllers }) {
+  const app = express();
 
-// Health check: proves the API can reach PostgreSQL.
-app.get('/api/health', async (req, res) => {
-  try {
-    const { rows } = await pool.query(
-      `SELECT now() AS db_time,
-              current_database() AS database,
-              current_setting('server_version') AS server_version,
-              EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'btree_gist') AS btree_gist_available`
-    );
-    res.json({ status: 'ok', db: rows[0] });
-  } catch (err) {
-    console.error('[health] database check failed:', err.message);
-    res.status(503).json({
-      error: { code: 'SERVICE_UNAVAILABLE', message: 'Database is temporarily unavailable.' },
-    });
-  }
-});
+  app.disable('x-powered-by');
+  app.use(requestId);
+  app.use(helmet());
+  app.use(cors({ origin: config.clientOrigin }));
+  app.use(express.json({ limit: '100kb' }));
 
-module.exports = app;
+  app.use('/api', systemRoutes(controllers));
+
+  app.use('/api', notFound);
+  app.use(errorHandler);
+  return app;
+}
+
+module.exports = createApp;
