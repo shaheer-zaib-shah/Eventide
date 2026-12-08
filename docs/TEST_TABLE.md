@@ -72,7 +72,7 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T1-39 | End to end | Real API + Vite proxy on the dev database | Admin login, sign-up, login, profile edit, search, deactivate → token refused | as expected | Pass | manual smoke script |
 | T1-40 | FR-UM-09 expired session | Token rejected (401) while saving the profile | Login page with "Your session has expired. Please log in again.", token cleared; a normal logout shows no such message | as expected | Pass | client `pages` |
 
-## Module 2 — Events & Venue Scheduling (server; run 2026-12-08: server 210/210 passed)
+## Module 2 — Events & Venue Scheduling (run 2026-12-08: server 210/210, client 53/53 passed)
 
 | ID | Requirement | Input | Expected | Actual | Result | Test file |
 |---|---|---|---|---|---|---|
@@ -103,3 +103,16 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T2-25 | Database checks | Round outside window; team size 12; solo with team sizes; venue name case | Trigger / check constraints refuse each | as expected | Pass | `db/events` |
 | T2-26 | VenueScheduler | Fake repository: free slot, clash, later round, over capacity, unknown / archived venue | Venue returned; 409; "(Final)" named; 422; 400 / 422 | as expected | Pass | `unit/events` |
 | T2-27 | TimeSlot / Event models | Overlap, back-to-back, contains, overnight text, seats, status steps, registration open | As specified | as expected | Pass | `unit/events` |
+| T2-28 | FR-EV-07 browse (UI) | Visitor opens /events | Public frame (Log in / Sign up), card with fee, entry, venue + other venues, places left | as expected | Pass | client `events` |
+| T2-29 | FR-EV-07 filter (UI) | Click the Gaming chip | `GET /events?category=gaming&page=1`, chip pressed, empty message | as expected | Pass | client `events` |
+| T2-30 | Event details (UI) | Open a published event; expand round 2 | First round shows its criteria; round 2 says criteria not set; visitor sees "Log in to register"; organizer sees "Manage this event" | as expected | Pass | client `events` |
+| T2-31 | Draft privacy (UI) | Participant opens a draft (server 404) | "Event not found" inside the app frame | as expected | Pass | client `events` |
+| T2-32 | My events (UI) | Click the Drafts tab; participant opens /organizer/events | Only drafts listed; participant sent to own home | as expected | Pass | client `events` |
+| T2-33 | FR-EV-03 venue check (UI) | Lab 01 booked 10:00–13:00, new event 09:00–12:00, then 13:00–16:00 | Clash message naming the event, Save disabled; then "Venue is free", saved as draft with the right body | as expected | Pass | client `events` |
+| T2-34 | FR-EV-04 seats (UI) | 20 teams × 4 in a 60-seat lab | "Lab 01 seats 60, but this event needs 80 (20 teams × 4).", Save disabled | as expected | Pass | client `events` |
+| T2-35 | Form errors (UI) | Server answers 400 `startsAt: must be in the future` | Message under Start date, field marked invalid | as expected | Pass | client `events` |
+| T2-36 | FR-EV-05 criteria (UI) | Weights 60, then 60 + 40 | Total shown live, Save disabled at 60, enabled at 100; PUT body with both criteria | as expected | Pass | client `events` |
+| T2-37 | FR-EV-10 status (UI) | Publish; Cancel event then confirm | Status moves to published; cancel needs "Yes, cancel it" and then hides the edit buttons | as expected | Pass | client `events` |
+| T2-38 | Round clash (UI) | Add a round the server refuses (409) | Server clash message shown in the add-round form | as expected | Pass | client `events` |
+| T2-39 | Venue schedule (UI) | Open /organizer/venues, click Next day | Own booking links to its manage page; next request asks for the following day | as expected | Pass | client `events` |
+| T2-40 | FR-EV-08 venues (UI) | Delete a booked venue; delete a past-only venue; add a venue | 409 message shown; "archived" note; POST with facilities as a list | as expected | Pass | client `events` |
