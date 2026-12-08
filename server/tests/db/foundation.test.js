@@ -4,7 +4,7 @@ const BaseRepository = require('../../src/repositories/BaseRepository');
 const SettingsRepository = require('../../src/repositories/SettingsRepository');
 const DbErrorMapper = require('../../src/errors/DbErrorMapper');
 const { RuleViolationError } = require('../../src/errors');
-const ConventionSettings = require('../../src/models/ConventionSettings');
+const PlatformSettings = require('../../src/models/PlatformSettings');
 
 const repo = new BaseRepository(pool, { table: 'app_settings', idColumn: 'settings_id' });
 
@@ -51,19 +51,18 @@ describe('schema 000_foundation', () => {
 
   test('only one settings row can exist', async () => {
     const err = await errorFrom(
-      `INSERT INTO app_settings (settings_id, convention_name, convention_starts_on, convention_ends_on)
-       VALUES (2, 'Second', '2027-01-01', '2027-01-02')`
+      `INSERT INTO app_settings (settings_id, seat_hold_hours) VALUES (2, 24)`
     );
     expect(err.code).toBe('23514');
     expect(err.constraint).toBe('app_settings_single_row');
   });
 
-  test('end date before start date is rejected and mapped to a readable 422', async () => {
-    const err = await errorFrom(`UPDATE app_settings SET convention_ends_on = '2027-02-01' WHERE settings_id = 1`);
+  test('seat-hold time outside 1–168 hours is rejected and mapped to a readable 422', async () => {
+    const err = await errorFrom(`UPDATE app_settings SET seat_hold_hours = 200 WHERE settings_id = 1`);
     const mapped = DbErrorMapper.map(err);
     expect(mapped).toBeInstanceOf(RuleViolationError);
     expect(mapped.statusCode).toBe(422);
-    expect(mapped.message).toBe('The convention must end on or after its start date.');
+    expect(mapped.message).toBe('Seat-hold time must be between 1 and 168 hours.');
   });
 
   test('trg_touch_updated_at refreshes updated_at on update', async () => {
@@ -76,7 +75,7 @@ describe('schema 000_foundation', () => {
 
 describe('BaseRepository', () => {
   test('findById returns the row, or null when missing', async () => {
-    expect((await repo.findById(1)).convention_name).toBe('NASCON 2027');
+    expect((await repo.findById(1)).seat_hold_hours).toBe(48);
     expect(await repo.findById(999)).toBeNull();
   });
 
@@ -87,20 +86,20 @@ describe('BaseRepository', () => {
 
   test('withTransaction commits when the function succeeds', async () => {
     await repo.withTransaction((client) =>
-      client.query(`UPDATE app_settings SET convention_name = 'NASCON 2027 (edited)' WHERE settings_id = 1`)
+      client.query('UPDATE app_settings SET seat_hold_hours = 24 WHERE settings_id = 1')
     );
-    expect((await repo.findById(1)).convention_name).toBe('NASCON 2027 (edited)');
-    await pool.query(`UPDATE app_settings SET convention_name = 'NASCON 2027' WHERE settings_id = 1`);
+    expect((await repo.findById(1)).seat_hold_hours).toBe(24);
+    await pool.query('UPDATE app_settings SET seat_hold_hours = 48 WHERE settings_id = 1');
   });
 
   test('withTransaction rolls everything back when the function throws (NFR-09)', async () => {
     await expect(
       repo.withTransaction(async (client) => {
-        await client.query(`UPDATE app_settings SET convention_name = 'Half done' WHERE settings_id = 1`);
+        await client.query('UPDATE app_settings SET seat_hold_hours = 12 WHERE settings_id = 1');
         throw new Error('fail mid-operation');
       })
     ).rejects.toThrow('fail mid-operation');
-    expect((await repo.findById(1)).convention_name).toBe('NASCON 2027');
+    expect((await repo.findById(1)).seat_hold_hours).toBe(48);
   });
 
   test('parameters are never concatenated into SQL (injection text is just data)', async () => {
@@ -114,22 +113,17 @@ describe('BaseRepository', () => {
   });
 });
 
-describe('SettingsRepository + ConventionSettings', () => {
-  test('maps the row to a ConventionSettings model', async () => {
+describe('SettingsRepository + PlatformSettings', () => {
+  test('maps the row to a PlatformSettings model', async () => {
     const settings = await new SettingsRepository(pool).getCurrent();
-    expect(settings).toBeInstanceOf(ConventionSettings);
-    expect(settings.toPublicJSON()).toEqual({
-      name: 'NASCON 2027',
-      startsOn: '2027-03-01',
-      endsOn: '2027-03-07',
-      seatHoldHours: 48,
-    });
+    expect(settings).toBeInstanceOf(PlatformSettings);
+    expect(settings.toPublicJSON()).toEqual({ seatHoldHours: 48 });
   });
 
-  test('includesDate() checks the convention window', async () => {
-    const settings = await new SettingsRepository(pool).getCurrent();
-    expect(settings.includesDate('2027-03-01')).toBe(true);
-    expect(settings.includesDate('2027-03-07')).toBe(true);
-    expect(settings.includesDate('2027-03-08')).toBe(false);
+  test('settings hold no event or convention dates (Eventide hosts many events)', async () => {
+    const { rows } = await pool.query(
+      `SELECT column_name FROM information_schema.columns WHERE table_name = 'app_settings' ORDER BY ordinal_position`
+    );
+    expect(rows.map((r) => r.column_name)).toEqual(['settings_id', 'seat_hold_hours', 'updated_at']);
   });
 });

@@ -10,7 +10,6 @@ const {
 // Messages for named constraints, filled in by each module as it adds constraints.
 // Key: constraint name from schema.sql, value: what the user should read.
 const CONSTRAINT_MESSAGES = new Map([
-  ['app_settings_dates_order', 'The convention must end on or after its start date.'],
   ['app_settings_hold_range', 'Seat-hold time must be between 1 and 168 hours.'],
   // Module 1 — users
   ['users_email_lower_key', 'Email already registered'],

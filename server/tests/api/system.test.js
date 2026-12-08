@@ -30,16 +30,11 @@ describe('GET /api/health', () => {
   });
 });
 
-describe('GET /api/settings/convention', () => {
-  test('returns the seeded convention', async () => {
-    const res = await request(app).get('/api/settings/convention');
+describe('GET /api/settings', () => {
+  test('returns the seeded platform settings', async () => {
+    const res = await request(app).get('/api/settings');
     expect(res.status).toBe(200);
-    expect(res.body.convention).toEqual({
-      name: 'NASCON 2027',
-      startsOn: '2027-03-01',
-      endsOn: '2027-03-07',
-      seatHoldHours: 48,
-    });
+    expect(res.body.settings).toEqual({ seatHoldHours: 48 });
   });
 });
 

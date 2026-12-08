@@ -79,9 +79,9 @@ describe('DbErrorMapper', () => {
   });
 
   test('uses the friendly message registered for a named constraint', () => {
-    const mapped = DbErrorMapper.map(pgError('23514', { constraint: 'app_settings_dates_order' }));
-    expect(mapped.message).toBe('The convention must end on or after its start date.');
-    expect(mapped.details).toEqual({ constraint: 'app_settings_dates_order' });
+    const mapped = DbErrorMapper.map(pgError('23514', { constraint: 'app_settings_hold_range' }));
+    expect(mapped.message).toBe('Seat-hold time must be between 1 and 168 hours.');
+    expect(mapped.details).toEqual({ constraint: 'app_settings_hold_range' });
   });
 
   test('returns null for an unknown database error (becomes a 500)', () => {

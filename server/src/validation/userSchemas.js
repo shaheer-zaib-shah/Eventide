@@ -87,13 +87,13 @@ const setStatusBody = z.object({
   isActive: z.boolean({ message: 'must be true or false' }),
 });
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date like 2027-03-01');
-
-const updateConventionBody = z.object({
-  name: z.string().trim().min(2, 'must be at least 2 characters').max(100),
-  startsOn: isoDate,
-  endsOn: isoDate,
-  seatHoldHours: z.number().int().min(1, 'must be at least 1 hour').max(168, 'must be at most 168 hours'),
+// Platform settings (Admin): how long an unpaid seat is held (FR-REG-01).
+const updateSettingsBody = z.strictObject({
+  seatHoldHours: z
+    .number({ message: 'must be a number of hours' })
+    .int('must be a whole number of hours')
+    .min(1, 'must be at least 1 hour')
+    .max(168, 'must be at most 168 hours'),
 });
 
 module.exports = {
@@ -105,5 +105,5 @@ module.exports = {
   listUsersQuery,
   userIdParams,
   setStatusBody,
-  updateConventionBody,
+  updateSettingsBody,
 };

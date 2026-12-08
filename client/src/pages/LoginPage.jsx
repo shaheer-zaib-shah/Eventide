@@ -10,11 +10,11 @@ function LoginBrand() {
   return (
     <>
       <div className="pitch">
-        <p className="eyebrow">NASCON 2027 · Bahria University</p>
-        <h2>Every event of the convention, in one place.</h2>
+        <p className="eyebrow">Events · Competitions · Results</p>
+        <h2>Every event, in one place.</h2>
         <p className="lead">
-          Register for competitions, pay and track your entries, talk to your event&apos;s teams and judges, and
-          follow the leaderboards as rounds are scored.
+          Find events and competitions, register and pay, talk to your event&apos;s teams and judges, and follow
+          the leaderboards as rounds are scored.
         </p>
       </div>
       <ul className="brand-list">
@@ -122,7 +122,7 @@ export function LoginPage() {
             Create an account
           </Link>
         </p>
-        <p>Organizer and judge accounts are created by the convention admin.</p>
+        <p>Organizer and judge accounts are created by the admin.</p>
       </div>
     </AuthShell>
   );
