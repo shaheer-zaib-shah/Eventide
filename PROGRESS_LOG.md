@@ -266,3 +266,70 @@ Built the seven screens approved in the Claude Design canvas "Eventide Module 2 
 
 - Merged `feature/module-2-events` into `main` with `--no-ff` (merge commit `7d68498`). On main: client 53/53, server 210/210, lint clean, build OK.
 - Created branch `feature/module-3-registration`.
+
+## 2026-12-09 — Module 3 (Participant Registration): database and API
+
+Branch `feature/module-3-registration`.
+- **Database** (`030_registrations.sql`):
+  - `teams`: a team name is unique per event among active teams, ignoring case.
+  - `registrations`: exactly one of user / team; seat count; seat-hold end required while pending.
+  - `registration_members`: every person in an entry, individual or team. A partial unique index means a person can hold only one active registration per event (BR-06) at database level. This replaces the SDS's separate `team_members` table, which could not enforce the rule across individual and team entries.
+  - Trigger `trg_registration_active_sync`: when a registration is cancelled or expires, its members and team name are freed.
+  - View `v_event_seats`, index `idx_reg_hold`, and function `fn_expire_holds()`.
+- **Models** (`models/registrations/`):
+  - `Registration` (abstract) runs the shared rules in SRS order through `validate()`, a Template Method.
+  - `IndividualRegistration` and `TeamRegistration` add the team size and team name rules.
+  - `Team` holds a Map of members; `RegistrationFactory` builds the right subclass.
+- **API:**
+  - `POST /api/events/:id/registrations` (participant). The event row is locked (`FOR UPDATE`) so two people cannot take the last seat at once. Free events are confirmed at once. The response carries an overlap warning when needed (FR-REG-09).
+  - `GET /api/registrations/mine` and `DELETE /api/registrations/:id` (leader only, before the event starts).
+  - `GET /api/events/:id/registrations?status=` and `/registrations/export` (CSV, formula cells neutralised) for the event's organizer and the Admin.
+  - `HoldExpiryJob` runs every 5 minutes from `server.js`.
+- **Event changes:** seats left now count real registrations. Cancelling an event cancels its registrations. maxEntries cannot drop below the entries already registered.
+- **Deferred:**
+  - Marking the payment REFUND_PENDING when a confirmed registration is cancelled, and taking the leader to the payment page: Module 4 (payments). The API already returns `refundDue`.
+  - Live seats-left push: Module 5.
+- **Tests:**
+  - **Server 245/245**. New: 22 API, 4 DB, 9 unit; T3-01..T3-25 in TEST_TABLE.
+  - The registration API tests issue participant tokens directly. Logging in that many accounts tripped the login rate limiter (429) in a full run.
+- Dev DB reset with the new schema.
+- Next: design the Module 3 screens in Claude Design (register on event details, My registrations, organizer Registrations).
+
+## 2026-12-09 — Module 3: screen designs (Claude Design canvas)
+
+Claude Design canvas "Eventide Module 3 pages", same look as Modules 1–2:
+- **Register a team:** the event details page with the registration form, which has:
+  - a team name and member e-mails, plus the leader;
+  - a live team-size check;
+  - server errors shown under each field (unknown e-mail, member already registered, team name taken);
+  - a success state: place held with the hold end time, any overlap warning, and "Go to payment".
+- **Participant, My registrations:** cards with status, members, and the hold end with time left. Pay now (Module 4). Cancel asks first, and only the leader sees it.
+- **Organizer, Registrations:** event picker, status chips, counts, a registrations table, and Export CSV.
+Waiting for approval before building the screens.
+
+## 2026-12-09 — Module 3: screens built in React (module complete)
+
+Built the three screens approved in the "Eventide Module 3 pages" canvas.
+- **Event details, register box** (`components/RegisterPanel.jsx`). Participants see it instead of the "Take part" box:
+  - One click for an individual event.
+  - Team name and member e-mails for a team event, with a live team-size check.
+  - Server errors appear under the member row or team name they concern.
+  - Success shows the hold end and time left, plus any overlap warning.
+  - If you are already registered, the box shows your registration instead of the form.
+- **My registrations** (`/participant/registrations`):
+  - Active / Past and cancelled / All tabs.
+  - Pending cards show the hold end and time left.
+  - The leader cancels after a confirmation; a member is told only the leader can.
+  - "Pay now" stays disabled until payments (Module 4).
+- **Registrations** (`/organizer/registrations`, organizer and Admin):
+  - Picker for non-draft events, with counts and status chips.
+  - A table of teams or participants with universities.
+  - Export CSV, through a new `apiDownload` in the API client that downloads with the token.
+  - Manage event links to it.
+- **Fix:** `App.jsx` had been reformatted to double quotes by a Prettier run in Module 2; it is back to the project's single-quote style.
+- **Tests:**
+  - New client file `pages/registrations.test.jsx`, 7 tests, T3-26..T3-32.
+  - **Client 60/60**, server 245/245, lint clean, build OK.
+- **Smoke test on the dev API:** team registration, seats left, member's list, organizer list, CSV, member cancel refused (403), leader cancel. It ran against the dev server you had running.
+  - I did not reset the dev DB, to keep your data.
+  - The smoke event ("Smoke Hack") was cancelled and the smoke accounts (`smoke.*`) deactivated.

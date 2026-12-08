@@ -27,6 +27,17 @@ class UserRepository extends BaseRepository {
     return rows.length ? this.mapRow(rows[0]) : null;
   }
 
+  // Several accounts at once, by e-mail (any case); unknown e-mails are simply absent.
+  async findByEmails(emails, client = null) {
+    if (!emails.length) return [];
+    const rows = await this.query(
+      `SELECT ${USER_COLUMNS} FROM users WHERE lower(email) = ANY($1::text[])`,
+      [emails.map((e) => e.toLowerCase())],
+      client
+    );
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async emailExists(email, client = null) {
     const rows = await this.query('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email], client);
     return rows.length > 0;

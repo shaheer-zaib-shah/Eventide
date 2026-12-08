@@ -34,6 +34,13 @@ const CONSTRAINT_MESSAGES = new Map([
   ['round_criteria_name_key', 'Each criterion of a round needs a different name.'],
   ['round_criteria_marks_range', 'Maximum marks must be more than 0.'],
   ['round_criteria_weight_range', 'A criterion weight must be more than 0 and at most 100.'],
+  // Module 3 — registrations
+  ['registration_members_one_active', 'Someone in this entry is already registered for this event.'],
+  ['teams_event_name_key', 'A team with this name is already registered for this event.'],
+  ['teams_name_not_blank', 'Team name must have at least 2 characters.'],
+  ['registrations_one_owner', 'A registration belongs to one participant or one team.'],
+  ['registrations_seat_count', 'A registration takes at least one seat.'],
+  ['registrations_hold_set', 'A pending registration needs a seat-hold end time.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".
