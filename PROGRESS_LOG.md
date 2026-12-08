@@ -5,3 +5,133 @@ One row is added every week (CEP Git rules). Commit links point to the main comm
 | Week | Date | Work done | Who | Problems | Next step | Commit |
 |---|---|---|---|---|---|---|
 | 1 | 25 Nov 2026 | Repository created with README, .gitignore and folder skeleton. SRS v1.0 (numbered FRs, NFRs, use cases, constraints) and SDS v1.0 (architecture, class design, ERD, UI, error handling) added to `docs/`. Low-fidelity wireframes (9 screens) and PlantUML diagram sources added. Event chat module added to scope as requested at proposal approval. | Shaheer Zaib (SDS: architecture, database, error handling; diagrams), Fahad Ali Khan (SRS; wireframes; UI design) | Deciding between WebSockets and SSE for chat; chose SSE + REST so chat reuses the same auth, validation and error handling. | Week 2: database schema and seed script, Express skeleton with auth and roles, React layout and login pages. | https://github.com/shaheer-zaib-shah/Eventide/commit/707c72eaaf099c98dbf6061e3e3bfded723c701f |
+
+## Detailed work log
+
+Every change made to the project with Claude Code: what was done, why, and what was verified. Newest entries at the bottom. Secrets are never written here.
+
+---
+
+## 2026-12-08 — Session 1: project context, environment, Neon database
+
+### 1. Read the project documents
+- Read the three PDFs in `CONTEXT/`: `NASCON_Project_Proposal_Final.pdf`, `Eventide_SRS.pdf` (v1.0), `Eventide_SDS.pdf` (v1.0). The `.docx` copies were skipped (same content).
+- These are the source of truth: React + Express + PostgreSQL, five roles, 10 modules (7 core, 3 extended), layered server (routes → controllers → services → repositories), business rules BR-01..15, error format `{ error: { code, message, details, requestId } }`.
+
+### 2. Created the environment files
+- `server/.env` (git-ignored): `NODE_ENV`, `PORT=5000`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, a randomly generated `JWT_SECRET`, `JWT_EXPIRES_IN=8h`, `BCRYPT_COST=10`, `CLIENT_ORIGIN=http://localhost:5173`, `SEAT_HOLD_HOURS=48`, `TZ=Asia/Karachi`.
+- `server/.env.example` (committable): the same keys without secret values.
+- Placed in `server/` (not the repo root as the SDS folder tree shows) so database secrets stay away from the Vite client.
+- Verified with `git check-ignore` that `server/.env` is ignored.
+
+### 3. Connected the project to Neon (instructions supplied by Neon's onboarding prompt)
+- Installed the Neon CLI globally: `npm i -g neon@latest` → version 9.15.3.
+- `neon init -y --org-id org-patient-mountain-77564378 --project-id wandering-glitter-95907062 --branch production --services postgres`
+  - Created `neon.ts` (Neon config file), root `package.json` / `package-lock.json` (`@neon/config`, `@neon/env`), and added `.neon` to `.gitignore`.
+  - Installed the Neon plugin for Claude Code (Neon MCP server + 7 Neon agent skills, user-level).
+  - Its automatic browser sign-in timed out, so `neon login` was run and the user approved it in the browser.
+- `neon deploy` → branch `production` already matched the config; pulled 5 variables into `.env.local` (git-ignored): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`.
+- Copied `DATABASE_URL` (pooled, `-pooler` host) and `DATABASE_URL_UNPOOLED` (direct, for migrations) into `server/.env` without printing them.
+- Changed `sslmode=require` → `sslmode=verify-full` (same strict TLS behaviour, removes a `pg` deprecation warning).
+
+### 4. Wired the database into the server (first server code)
+- Driver choice: `pg` (node-postgres) with a connection pool — recommended by the Neon skill for a long-running Node server and specified in SDS §8.2.
+- New files:
+  - `server/package.json` — dependencies `express@4`, `pg`, `dotenv`; scripts `start`, `dev`, `build`.
+  - `server/src/db/pool.js` — one shared pool (max 10, 10 s connect timeout for Neon cold starts, idle errors logged instead of crashing).
+  - `server/src/app.js` — `GET /api/health` runs a real query on Neon; returns 503 in the SDS error format if the database is unreachable.
+  - `server/src/server.js` — loads `server/.env`, listens on port 5000.
+- `npm run build` is a syntax check (`node --check`) of all `src/` files — plain JavaScript has nothing to compile.
+
+**Verified:**
+```
+> npm run build
+build ok
+
+Eventide API listening on http://localhost:5000
+GET /api/health → HTTP 200
+{"status":"ok","db":{"database":"neondb","server_version":"18.7","btree_gist_available":true}}
+```
+
+**Findings:**
+- Neon runs PostgreSQL 18, while SRS §2.4 / NFR-17 say 16 → docs should be updated.
+- `btree_gist` (needed for the venue-clash exclusion constraint) is available; the schema script must `CREATE EXTENSION btree_gist`.
+- `git status` shows the proposal/SRS/SDS files deleted from `docs/` and an untracked `CONTEXT/` folder — to be resolved by the team.
+
+### 5. Checked Neon agent tooling (second Neon onboarding prompt)
+- Fetched the Neon skill from `https://neon.com/.well-known/agent-skills/neon/SKILL.md` and its getting-started reference.
+- Checked: CLI signed in; `.neon` links the project to `production`; Claude Code plugin `neon-postgres@neon` enabled; it provides the Neon MCP server (`https://mcp.neon.tech/mcp`, OAuth, no key on disk); `neon skills status --global` → all 7 skills up to date.
+- **No changes made**: everything was already installed by `neon init` in step 3, and Neon's guide says not to also run `neon mcp` / `neon skills` when the plugin is installed (it would duplicate them).
+- Open item: the MCP server has not been signed in yet (optional; the CLI already covers the same tasks).
+
+### 6. Started the detailed work log
+- Started the detailed work log in `PROGRESS_LOG.md` (below the weekly table). From now on every change in the project is recorded here.
+
+**Nothing has been committed to git yet.**
+
+### 7. Committed the setup work
+- Created branch `chore/neon-db-setup` (feature work stays off `main`, CEP rule C-07).
+- Commit `43908bc` "Connect server to Neon PostgreSQL with a pg pool and health check": `.gitignore`, `neon.ts`, root `package.json`/lock, `PROGRESS_LOG.md`, `server/.env.example`, `server/package.json`/lock, `server/src/`.
+- Checked before committing: no `.env`/`.env.local` files and no connection strings staged.
+- Left out on purpose: the deleted files in `docs/` and the untracked `CONTEXT/` folder (team decision). Not pushed yet.
+
+### 8. Wrote the implementation plan
+- Added `docs/IMPLEMENTATION_PLAN.md`: 12 phases from SRS/SDS — Phase 0 foundations (schema, error handling, repositories, middleware, React shell), then M1 users, M2 events/venues (with the planned VenueScheduler refactoring), M3 registration, M4 payments, M7 live updates (before judging/chat, which depend on it), M5 judging, M6 chat, M8 sponsorship, M9 accommodation + M10 reports, **dashboards near the end** (Phase 10, on real data; a simple per-role home page until then), Phase 11 testing and delivery.
+- Awaiting approval before committing it.
+
+### 9. Checked the plan against the proposal and changed the testing approach
+- Compared `docs/IMPLEMENTATION_PLAN.md` with every section of the proposal. Gaps found and fixed in the plan:
+  - Stored procedures were missing (proposal §4 requires procedures *and* functions) → added to Phase 0.
+  - UI tests were missing (Fahad's responsibility in §8) → Vitest + React Testing Library added.
+  - Hi-fi prototype was only at the end, but §8 schedules it for weeks 2–3 → started in Phase 0.
+  - Demographics report missing (§2) → added to Phase 9.
+  - Live room availability missing (§3) → added to Phase 9.
+  - `getDashboard()` override missing (§6) → added to the User hierarchy in Phase 1.
+  - Schedule-change notifications (§3) → created in Phase 2, pushed live from Phase 5.
+  - No mapping to the proposal timeline → added a week-by-week table.
+- Decision (user): **test at the completion of each module**, not at the end. Every phase now ends with its own test files and a test run; Phase 11 only consolidates the test table and bug log.
+- Saved the testing rule in Claude's project memory alongside the earlier logging rule.
+
+### 10. Plan finalised: module by module
+- Decision (user): build **one module at a time, completely** — its database, backend and UI, then its tests — before starting the next. The proposal's split (Fahad = UI, Shaheer = server) no longer applies; both work on whole modules.
+- Rewrote `docs/IMPLEMENTATION_PLAN.md` as Modules 0–11, each with Database / Backend / UI / Tests steps.
+- Database now grows per module: one numbered SQL file per module in `database/schema/` (+ seed files), applied by `npm run db:reset`; combined into `database/schema.sql` at delivery (the proposal's single creation script).
+- Saved the rule in Claude's project memory.
+
+---
+
+## 2026-12-08 — Module 0: Foundations
+
+Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
+
+### Neon branches for development and testing
+- Created Neon branches `dev` and `test` (copies of `production`, no expiry). `server/.env` now points to `dev`, new `server/.env.test` points to `test` (both git-ignored; written without printing secrets). Tests wipe and rebuild `test` on every run, so they never touch development data.
+- `ALLOW_DB_RESET=true` only in those two files: the reset script refuses to run anywhere else.
+- Removed `SEAT_HOLD_HOURS` from the env files: the seat-hold time is an Admin setting stored in the database (SRS FR-REG-01).
+
+### Database
+- `database/schema/000_foundation.sql`: `btree_gist` extension, shared `fn_touch_updated_at()` trigger function, `app_settings` single-row table (convention name/dates, seat-hold hours) with check constraints and `trg_touch_updated_at`.
+- `database/seed/000_settings.sql`: NASCON 2027, 1–7 March 2027 (placeholder dates; Admin edits them later), 48 h hold.
+- `server/scripts/db-reset.js` (`npm run db:reset`, `npm run db:reset:test`): drops the schema and applies every schema + seed file in order, in one transaction, over the direct connection.
+
+### Backend
+- Config: `src/config/env.js` (loads `.env` or `.env.test`, fails fast on missing keys).
+- Errors: `AppError` (private status/code/details, `toResponse()`) + `ValidationError` 400, `AuthError` 401, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409, `RuleViolationError` 422, `RateLimitError` 429, `ServiceUnavailableError` 503; `DbErrorMapper` (23505/23P01 → 409, 23503/23502/22P02 → 400, 23514 → 422, connection/quota → 503, named-constraint messages).
+- Middleware: `requestId`, `asyncHandler`, `validate` (zod schemas → field messages), `rateLimit` (`SlidingWindowLimiter`, `Map<key, timestamps[]>`), `errorHandler` + `notFound` (bad JSON, too-large bodies, DB errors, generic 500 with request ID).
+- Layers: `BaseRepository` (`query`, `findById`, `findAll`, `withTransaction` with rollback, identifier check) → `HealthRepository`, `SettingsRepository`; `ConventionSettings` model; `HealthService`, `SettingsService`; `SystemController`; `systemRoutes`; `container.js` wires repositories → services → controllers (injectable for tests).
+- `app.js` (`createApp`): helmet, CORS for the client origin only, 100 kB JSON limit. `server.js`: last-resort error logging and graceful shutdown.
+- Endpoints: `GET /api/health`, `GET /api/settings/convention`.
+- Tooling: ESLint (flat config), Jest + Supertest, `npm run build` = syntax check of all files.
+
+### Frontend (non-visual only)
+- Hand-written Vite + React 19 app (no template, per C-08): `apiClient` + `ApiError` + `tokenStore`, `AuthContext`, `ErrorBoundary` around every page, React Router (v8), temporary start page showing API/database status, not-found page. Vite proxies `/api` to Express.
+- **Deferred to Module 1 with the user's Claude Design choice:** layout (top bar, side menu), form fields, tables, toasts.
+- Tooling: ESLint with React hooks rules, Vitest + React Testing Library + jsdom.
+
+### Tests (module complete)
+- Server: **60/60 passed** (5 suites: error classes + DB mapper, validate + rate limit, error handler over HTTP, real app on Neon `test`, schema + BaseRepository on Neon `test`).
+- Client: **14/14 passed** (api client, error boundary, app routes).
+- Lint clean on both; `server npm run build` → "build ok: 23 files checked"; `client npm run build` → built.
+- End to end: Express + Vite dev server together; `/api/settings/convention` and `/api/health` through the Vite proxy → 200, unknown route → 404 in the error format.
+- First server run had 1 failure: a wrong expectation in my own test (assigning to a getter-only property only throws in strict mode). Test corrected; not an application bug.
+- Added `docs/TEST_TABLE.md` (20 Module 0 rows) and `docs/BUG_LOG.md` (empty so far).
