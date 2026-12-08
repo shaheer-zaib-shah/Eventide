@@ -12,6 +12,12 @@ const {
 const CONSTRAINT_MESSAGES = new Map([
   ['app_settings_dates_order', 'The convention must end on or after its start date.'],
   ['app_settings_hold_range', 'Seat-hold time must be between 1 and 168 hours.'],
+  // Module 1 — users
+  ['users_email_lower_key', 'Email already registered'],
+  ['users_email_format', 'Email must be a valid e-mail address.'],
+  ['users_full_name_not_blank', 'Full name must have at least 2 characters.'],
+  ['users_participant_fields', 'Participants must give gender, university and phone.'],
+  ['users_sponsor_fields', 'Sponsors must give a company name.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".
