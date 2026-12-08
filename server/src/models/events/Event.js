@@ -37,6 +37,7 @@ class Event {
   #rounds;
   #entriesTaken;
   #firstRoundAt;
+  #venueSummary;
   #createdAt;
 
   constructor(data) {
@@ -57,6 +58,7 @@ class Event {
     this.#rounds = data.rounds ?? [];
     this.#entriesTaken = data.entriesTaken ?? 0;
     this.#firstRoundAt = data.firstRoundAt ? new Date(data.firstRoundAt) : null;
+    this.#venueSummary = data.venueSummary ?? null;
     this.#createdAt = data.createdAt ?? null;
   }
 
@@ -80,6 +82,7 @@ class Event {
       // Module 3 fills this from confirmed and held registrations.
       entriesTaken: Number(row.entries_taken ?? 0),
       firstRoundAt: row.first_round_at ?? null,
+      venueSummary: row.first_venue_name ? { name: row.first_venue_name, others: Math.max(0, (row.venue_count ?? 1) - 1) } : null,
       createdAt: row.created_at,
     });
   }
@@ -184,6 +187,8 @@ class Event {
       ...this.#window.toJSON(),
       status: this.#status,
       registrationOpen: this.isRegistrationOpen(),
+      // Venue of the first round, and how many other venues later rounds use.
+      venue: this.#venueSummary ? { ...this.#venueSummary } : null,
       organizer: { ...this.#organizer },
     };
   }
