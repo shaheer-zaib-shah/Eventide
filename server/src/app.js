@@ -7,8 +7,10 @@ const config = require('./config/env');
 const requestId = require('./middleware/requestId');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const systemRoutes = require('./routes/systemRoutes');
+const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
 
-function createApp({ controllers }) {
+function createApp({ controllers, middleware }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -17,7 +19,12 @@ function createApp({ controllers }) {
   app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json({ limit: '100kb' }));
 
-  app.use('/api', systemRoutes(controllers));
+  // Behind a proxy (e.g. Vite in development) req.ip should be the real client.
+  app.set('trust proxy', 'loopback');
+
+  app.use('/api', systemRoutes(controllers, middleware));
+  app.use('/api/auth', authRoutes(controllers));
+  app.use('/api/users', userRoutes(controllers, middleware));
 
   app.use('/api', notFound);
   app.use(errorHandler);

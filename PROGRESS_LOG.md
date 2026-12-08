@@ -135,3 +135,64 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - End to end: Express + Vite dev server together; `/api/settings/convention` and `/api/health` through the Vite proxy → 200, unknown route → 404 in the error format.
 - First server run had 1 failure: a wrong expectation in my own test (assigning to a getter-only property only throws in strict mode). Test corrected; not an application bug.
 - Added `docs/TEST_TABLE.md` (20 Module 0 rows) and `docs/BUG_LOG.md` (empty so far).
+
+## 2026-12-08 — Module 0 merged; branch-per-module rule
+
+- Pushed `feature/module-0-foundations`, merged it into `main` with `--no-ff` ("Merge Module 0: foundations", 8f07c52) and pushed `main`. Re-ran both test suites on `main`: server 60/60, client 14/14.
+- **New rule (user):** every module gets its own branch `feature/module-N-<name>` from `main`, pushed at the start; when the module's tests pass it is merged into `main` with `--no-ff`, tests are re-run on `main`, `main` is pushed, and the next module's branch is created. `main` must always work. Saved in Claude's project memory.
+- `gh` (GitHub CLI) is not installed, so merges are done locally with git instead of GitHub pull requests.
+- Created and pushed `feature/module-1-users`.
+
+## 2026-12-08 — Module 1: User Management (DB + backend + client logic)
+
+### Database
+- `database/schema/010_users.sql`: enums `user_role`, `gender_t`; `users` table (bcrypt hash, role, participant fields gender/university/phone, sponsor `company_name`, `is_active`, `failed_logins`, `locked_until`, timestamps). Checks: name not blank, e-mail format, participant fields required for participants, company required for sponsors. Unique index on `lower(email)` (case-insensitive unique e-mail), index on `(role, created_at)`, `updated_at` trigger. (Files are numbered 000, 010, 020… so later modules can slot in between.)
+- Admin seed (SRS 2.3): `db-reset.js` creates the Admin account from `SEED_ADMIN_*` keys in the env file, hashing the password with bcrypt, so no password is ever in Git. Keys added to `.env`/`.env.test` (random passwords, not printed) and documented in `.env.example`.
+
+### Backend
+- New packages: `bcryptjs` 3, `jsonwebtoken` 9.
+- Models (`src/models/users/`): abstract `User` (private fields; `can()`, `verifyPassword()`, `isLocked()`, `toPublicJSON()` without hash or lock data) and `Admin`, `Organizer`, `Participant`, `Judge`, `Sponsor`, each overriding `permissions()`, `getDashboard()` (SDS 6.2 menus) and `canJoinChat(event, ctx)` (BR-11). `UserFactory.fromRow()` picks the subclass from the role. `permissions.js` lists permission names.
+- `UserRepository`: find by e-mail (case-insensitive), create, atomic failed-login counter (one SQL statement, safe under parallel attempts; lock after 5 for 15 min), reset counter, profile update (whitelisted columns), password update, activate/deactivate, admin search with literal `%`/`_` and paging.
+- Services: `PasswordHasher` (bcrypt cost 10), `TokenService` (HS256 JWT, 8 h, user ID + role; expired vs invalid messages), `AuthService` (sign-up Participant/Sponsor only, staff creation Organizer/Judge, login order lock → password → active, same message for unknown e-mail and wrong password with equal timing, `authenticateToken` re-reads the user so a deactivated account is shut out at once), `UserService` (per-role editable profile fields, change password with current-password check, list, deactivate with "not yourself" rule). `SettingsService.updateConvention`.
+- Middleware `auth.js`: `authenticate` (Bearer JWT → `req.user` as the right subclass), `authorize(...roles)`.
+- Validation (`src/validation/userSchemas.js`, zod): sign-up (password ≥ 8 with letter + digit, role-specific required fields), login, staff, profile (strict: unknown fields refused), password, list query, status, convention settings.
+- Endpoints: `POST /api/auth/signup`, `POST /api/auth/login` (+ per-IP rate limit 30/min), `GET/PATCH /api/users/me`, `POST /api/users/me/password`, admin `GET /api/users`, `POST /api/users`, `PATCH /api/users/:id/status`, admin `PUT /api/settings/convention`.
+- `DbErrorMapper`: messages for the new users constraints. `app.js`: `trust proxy` loopback so rate limiting sees the real client behind the Vite proxy.
+
+### Client (logic only; visuals wait for the Claude Design choice)
+- `api/usersApi.js` (auth, profile, admin calls; home path per role), `AuthContext` now holds the user and role menu, checks a saved token with `/users/me` on start, `login()`/`logout()`/`refreshUser()`. `components/RequireAuth.jsx` route guard (not logged in → `/login`, wrong role → own home).
+
+### Tests
+- First run: 131/133 — 2 account-lock tests failed. **Real bug B-01** (see BUG_LOG): lock time compared across two clocks (Neon vs this PC). Fixed by letting the database report seconds left on the lock. Re-run: **server 133/133**, **client 18/18**, lint clean, both builds OK.
+- `docs/TEST_TABLE.md`: rows T1-01 … T1-29.
+
+### Still to do in Module 1
+- Visual pages: S1 login / sign-up, profile + change password, admin users page, admin settings, per-role home pages, app layout (top bar + role menu). Waiting for the user's Claude Design choice. Module 1 is merged into `main` only after these are built and tested.
+
+## 2026-12-08 — Module 1: login / sign-up design (Claude Design canvas)
+
+- Made a private Claude Design canvas "Eventide login and sign-up" (https://claude.ai/artifact/HwA5Qkan7JenuGFc7nW8HS) with two linked, clickable artboards: **Log in** and **Sign up**. No design system existed in the account, so the look is new: dusk navy `#17192E` brand panel, amber accent `#E0A23B` (focus rings, highlights), warm off-white page `#F6F5F1`, Space Grotesk headings + Inter body.
+- The screens follow the API already built: same error text ("Invalid email or password"), sign-up only as Participant or Sponsor (role cards switch the fields: participant → gender, university, phone; sponsor → company, optional phone), the password rule shown under the field, and the note that Admin creates organizer/judge accounts.
+- Waiting for the user's feedback on the design before building it in React.
+
+## 2026-12-08 — Module 1: remaining page designs (Claude Design canvas)
+
+- Second private canvas "Eventide Module 1 pages" (https://claude.ai/artifact/B91fhUtSjgSNXJafGJZUNn), same look as the login canvas, four clickable artboards:
+  - **App layout + home**: navy top bar (logo, NASCON 2027, user name + role linking to profile, Log out) and a white side menu built from each role's menu (SDS 6.2, same lists as `getDashboard()`); a `role` tweak switches between all five roles. Home = welcome line, three shortcut cards, and a note that the dashboard fills in later (real dashboards are Module 10).
+  - **My profile**: read-only email/role/gender, editable name, university, phone; change-password card with the server's "Current password is incorrect." error state.
+  - **Admin: users**: search + role + status filters, table (name/email, role, status badge, joined, Activate/Deactivate; no button on the admin's own row), paging, and a "New organizer or judge" form.
+  - **Admin: convention settings**: name, start/end dates, seat-hold hours (1–168) with the date-order error state.
+
+## 2026-12-08 — Module 1: screens built in React (module complete)
+
+- Design approved by the user. Fixed the canvas "date error" state: with the error switched on, the end date now shows 25 Feb 2027 (before the 1 Mar start), so the message matches the dates.
+- `client/src/styles/app.css`: the design's tokens and classes (navy, amber, off-white; Space Grotesk + Inter loaded in `index.html`). Works at phone width (menu stacks, tables scroll, two-column fields become one).
+- Shared pieces: `components/ui.jsx` (Logo, TextField with label/hint/error wired for screen readers, SelectField, ErrorAlert, SavedNote, date formatting), `AuthShell` (brand panel + Log in / Sign up tabs), `AppLayout` (top bar with convention name, user + role → profile, Log out; side menu from the server's role menu), `hooks/useConvention`.
+- Pages: `LoginPage` (session-expired note, server errors, goes back to the page the user wanted), `SignupPage` (Participant/Sponsor cards switch the fields, sends only that role's fields, logs in straight after), `HomePage` (per-role welcome + three shortcuts; real dashboards in Module 10), `ProfilePage` (fixed email/role/gender, per-role editable fields, sends only changes; change password with repeat check), `AdminUsersPage` (search/role/status filters, paging, activate/deactivate, "You" on own row, create organizer/judge), `AdminSettingsPage` (name, dates, seat-hold hours, date-order check), `NotFoundPage` (inside the app frame when logged in).
+- Routes (`App.jsx`): `/` → role home or `/login`; `/login`, `/signup`; guarded `/admin|organizer|participant|judge|sponsor` homes, `/profile`, admin-only `/admin/users`, `/admin/settings`; the Module 0 status page moved to `/status`.
+- Added dev dependency `@testing-library/user-event`.
+
+### Tests
+- Client: new `src/pages/pages.test.jsx` (16 tests against a fake API). Lint flagged a `setState` inside an effect on the users page; rewrote loading so it is worked out from which request the results answer. **Client 34/34**, lint clean, build OK.
+- End to end with the real API and Vite proxy on the dev database: admin login, sign-up, login, profile edit, admin search, deactivate → old token refused ("Account disabled"). All as expected.
+- `docs/TEST_TABLE.md`: rows T1-30 … T1-39.
