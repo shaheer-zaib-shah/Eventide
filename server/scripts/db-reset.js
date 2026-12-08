@@ -12,6 +12,7 @@ if (process.argv.includes('--test')) process.env.NODE_ENV = 'test';
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
+const bcrypt = require('bcryptjs');
 const config = require('../src/config/env');
 
 const DATABASE_DIR = path.join(__dirname, '..', '..', 'database');
@@ -24,6 +25,23 @@ function sqlFilesIn(folder) {
     .filter((name) => name.endsWith('.sql'))
     .sort()
     .map((name) => ({ name: `${folder}/${name}`, sql: fs.readFileSync(path.join(dir, name), 'utf8') }));
+}
+
+// The Admin account is "seeded at installation" (SRS 2.3). Its password comes
+// from the env file, never from a SQL file, so no password is stored in Git.
+async function seedAdmin(client, log) {
+  const { SEED_ADMIN_NAME, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
+  if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD) {
+    log('  skipped admin seed (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD not set)');
+    return;
+  }
+  const passwordHash = await bcrypt.hash(SEED_ADMIN_PASSWORD, config.bcryptCost);
+  await client.query(
+    `INSERT INTO users (full_name, email, password_hash, role)
+     VALUES ($1, lower($2), $3, 'admin')`,
+    [SEED_ADMIN_NAME || 'System Administrator', SEED_ADMIN_EMAIL.trim(), passwordHash]
+  );
+  log(`  seeded admin ${SEED_ADMIN_EMAIL}`);
 }
 
 async function resetDatabase({ log = console.log } = {}) {
@@ -50,6 +68,7 @@ async function resetDatabase({ log = console.log } = {}) {
       }
       log(`  applied ${file.name}`);
     }
+    await seedAdmin(client, log);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
