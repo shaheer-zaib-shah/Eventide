@@ -60,3 +60,13 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T1-27 | SDS 3.2 polymorphism | Factory for 5 roles; `can`, `getDashboard`, `canJoinChat` | Right subclass and behaviour per role; `User` abstract | as expected | Pass | server `unit/users` |
 | T1-28 | Encapsulation | `toPublicJSON()` | No hash, no lock data | as expected | Pass | server `unit/users` |
 | T1-29 | Client route guard | No token / admin / participant on admin page / rejected token | Login / page / own home / token cleared | as expected | Pass | client `RequireAuth` |
+| T1-30 | S1 login | Right credentials (fake API) | Role home, role menu, convention dates, token stored | as expected | Pass | client `pages` |
+| T1-31 | S1 login error | 401 "Invalid email or password" | Alert with server text, password cleared | as expected | Pass | client `pages` |
+| T1-32 | S1 sign-up role switch | Choose Sponsor | Company name shown; university and gender hidden | as expected | Pass | client `pages` |
+| T1-33 | S1 sign-up errors | 400 with field messages | Messages under their fields, `aria-invalid` set | as expected | Pass | client `pages` |
+| T1-34 | S1 sign-up success | Participant form | Only participant fields sent, logged in, home shown | as expected | Pass | client `pages` |
+| T1-35 | Layout guards | Participant opens `/admin/users`; log out; unbuilt menu page | Own home; login page + token cleared; not-found inside app frame | as expected | Pass | client `pages` |
+| T1-36 | Profile | Change phone; mismatched new passwords; wrong current password | Only `phone` sent + "Profile saved"; caught before API; message under field | as expected | Pass | client `pages` |
+| T1-37 | Admin users page | List, deactivate, role filter, create judge | "You" on own row, badge → Inactive, `role=judge` in query, staff form sent | as expected | Pass | client `pages` |
+| T1-38 | Admin settings page | End before start; then a valid end date | Error, no API call; then saved | as expected | Pass | client `pages` |
+| T1-39 | End to end | Real API + Vite proxy on the dev database | Admin login, sign-up, login, profile edit, search, deactivate → token refused | as expected | Pass | manual smoke script |
