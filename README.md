@@ -1,6 +1,6 @@
-# Eventide – NASCON Event Management System
+# Eventide – Event Management Platform
 
-Eventide is a web application for running NASCON (National Student Convention), the annual multi-university student event. It replaces spreadsheets and messaging groups with one system that **applies the event's rules automatically**: clash-free venue booking, capacity and team-size checks, verified payments, judge scoring with a live leaderboard, an in-event chat, sponsorships, accommodation and reports.
+Eventide is a web platform where organizers list events and competitions and participants register for the ones they choose. Each event has its own dates, venues and rounds. It replaces spreadsheets and messaging groups with one system that **applies the event's rules automatically**: clash-free venue booking, capacity and team-size checks, verified payments, judge scoring with a live leaderboard, an in-event chat, sponsorships, accommodation and reports.
 
 > SEL-311 Software Construction · Complex Engineering Problem · Bahria University Islamabad · Fall 2026
 
