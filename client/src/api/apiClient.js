@@ -46,7 +46,11 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
 
   const data = await readJson(response);
   if (response.ok) return data;
+  throw failure(response, data, token);
+}
 
+// A non-2xx response as an ApiError; a 401 also ends the session.
+function failure(response, data, token) {
   const info = data?.error ?? {};
   const error = new ApiError({
     status: response.status,
@@ -55,12 +59,25 @@ export async function apiRequest(path, { method = 'GET', body, signal } = {}) {
     details: info.details ?? null,
     requestId: info.requestId ?? null,
   });
-
   if (response.status === 401 && token) {
     tokenStore.clear();
     tokenStore.notifyUnauthorized(error);
   }
-  throw error;
+  return error;
+}
+
+// A file from the API (e.g. a CSV export): { blob, fileName }.
+export async function apiDownload(path) {
+  const token = tokenStore.get();
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'You appear to be offline. Check your connection and try again.' });
+  }
+  if (!response.ok) throw failure(response, await readJson(response), token);
+  const fileName = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'download';
+  return { blob: await response.blob(), fileName };
 }
 
 export const api = {

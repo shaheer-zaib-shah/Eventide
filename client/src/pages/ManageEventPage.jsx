@@ -263,9 +263,14 @@ export function ManageEventPage() {
         </div>
         <div className="chips">
           {event.status !== 'draft' && (
-            <Link to={`/events/${event.id}`} className="btn btn-plain">
-              Public page
-            </Link>
+            <>
+              <Link to={`/events/${event.id}`} className="btn btn-plain">
+                Public page
+              </Link>
+              <Link to={`/organizer/registrations?event=${event.id}`} className="btn btn-plain">
+                Registrations
+              </Link>
+            </>
           )}
           {editable && !editing && (
             <button type="button" className="btn btn-plain" onClick={() => setEditing(true)}>
