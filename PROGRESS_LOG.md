@@ -228,3 +228,36 @@ Branch `feature/module-2-events`.
 - Also removed the last NASCON wording (README, package descriptions); added `TZ` to config for time messages.
 - Tests: **server 210/210** (new: 45 API, 10 DB, 18 unit), lint clean. T2-01..T2-27 in TEST_TABLE.
 - Next: UI screens (S3 browse, S4 event details, S9 create event + venue schedule, Admin venues) — designing them in Claude Design first.
+
+## 2026-12-08 — Module 2: screens built in React (module complete)
+
+Built the seven screens approved in the Claude Design canvas "Eventide Module 2 pages".
+- **Shared pieces:**
+  - `api/eventsApi.js` (events and venues calls).
+  - `lib/eventFormat.js` (labels, local dates and times, PKR, places left, seats needed).
+  - `hooks/useApi.js` (load, reload, ignore stale answers).
+  - `components/eventUi.jsx` (category tag, status badge, places meter, back link).
+  - `components/PublicLayout.jsx` (frame for visitors).
+  - CSS added to `styles/app.css`.
+- **Pages:**
+  - **Browse events** (`/events`) and **event details** (`/events/:id`): open to everyone. Visitors see the public frame; logged-in users see their app frame.
+  - **My events** (`/organizer/events`): status tabs. The Admin sees every organizer's events.
+  - **Create event** (`/organizer/events/new`), built on `components/EventForm.jsx`:
+    - Live venue check: that day's bookings on a lane, a clash message, and seats needed against capacity.
+    - Save stays disabled while the check shows a problem; the server checks again on save.
+  - **Manage event** (`/organizer/events/:id`):
+    - Status steps, Publish / next step, and Cancel event (asks first).
+    - Edit details, using the same form.
+    - Rounds: change, remove, add.
+    - Criteria editor with a live weights total; it saves only at 100.
+  - **Venue schedule** (`/organizer/venues`): day timeline per venue. Own events are solid, others grey, drafts dashed; previous and next day buttons.
+  - **Admin venues** (`/admin/venues`): add, change, delete. The 409 message is shown when a venue has upcoming bookings; a venue used only in the past is reported as archived.
+- **Server:** event summaries now carry `venue {name, others}` (the first round's venue), so browse cards can show where an event is. The API test checks it.
+- **Tests:**
+  - New client file `pages/events.test.jsx`: 17 tests, T2-28..T2-40.
+  - The old "menu page not built yet" test now uses `/payments`, because `/events` is a real page.
+  - Totals: **client 53/53**, **server 210/210**, lint clean, build OK.
+- **Checks:**
+  - Dev DB reset with the Module 2 schema.
+  - Smoke-tested the real API on dev: organizer creates an event, a clashing event is refused (409 with the venue message), criteria saved, schedule shows the booking, publish, browse lists it. The dev DB was reset again afterwards to clear the smoke data.
+- **Still deferred:** registering (Module 3); the "LIVE" places update (Module 5).
