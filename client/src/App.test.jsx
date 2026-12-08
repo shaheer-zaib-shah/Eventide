@@ -29,23 +29,23 @@ function renderAt(path) {
 }
 
 describe('App', () => {
-  test('start page shows the convention once the API answers', async () => {
+  test('status page shows the convention once the API answers', async () => {
     respond({
       '/api/settings/convention': [200, { convention: { name: 'NASCON 2027', startsOn: '2027-03-01', endsOn: '2027-03-07' } }],
       '/api/health': [200, { status: 'ok' }],
     });
-    renderAt('/');
+    renderAt('/status');
     expect(screen.getByText(/Connecting/)).toBeInTheDocument();
     expect(await screen.findByText('NASCON 2027: 2027-03-01 to 2027-03-07')).toBeInTheDocument();
     expect(screen.getByText('API: connected')).toBeInTheDocument();
   });
 
-  test('start page explains when the API is down', async () => {
+  test('status page explains when the API is down', async () => {
     respond({
       '/api/settings/convention': [503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'Database is temporarily unavailable.', requestId: 'ab12cd34' } }],
       '/api/health': [503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'Database is temporarily unavailable.' } }],
     });
-    renderAt('/');
+    renderAt('/status');
     expect(await screen.findByRole('alert')).toHaveTextContent('Database is temporarily unavailable.');
     expect(screen.getByText('Reference: ab12cd34')).toBeInTheDocument();
   });
