@@ -1,5 +1,5 @@
 // Module 2 endpoints: venues, events, rounds and criteria (FR-EV-01..10).
-import { api } from './apiClient';
+import { api, apiDownload } from './apiClient';
 
 function query(params) {
   const search = new URLSearchParams();
@@ -29,4 +29,13 @@ export const venuesApi = {
   update: (id, changes) => api.patch(`/venues/${id}`, changes),
   remove: (id) => api.delete(`/venues/${id}`),
   schedule: (date) => api.get(`/venues/schedule${query({ date })}`),
+};
+
+// Module 3: registration (FR-REG-01..09).
+export const registrationsApi = {
+  register: (eventId, data = {}) => api.post(`/events/${eventId}/registrations`, data),
+  mine: () => api.get('/registrations/mine'),
+  cancel: (id) => api.delete(`/registrations/${id}`),
+  forEvent: (eventId) => api.get(`/events/${eventId}/registrations`),
+  exportCsv: (eventId) => apiDownload(`/events/${eventId}/registrations/export`),
 };

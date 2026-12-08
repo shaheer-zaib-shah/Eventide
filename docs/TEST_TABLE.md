@@ -117,7 +117,7 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T2-39 | Venue schedule (UI) | Open /organizer/venues, click Next day | Own booking links to its manage page; next request asks for the following day | as expected | Pass | client `events` |
 | T2-40 | FR-EV-08 venues (UI) | Delete a booked venue; delete a past-only venue; add a venue | 409 message shown; "archived" note; POST with facilities as a list | as expected | Pass | client `events` |
 
-## Module 3 — Participant Registration (server; run 2026-12-09: server 245/245 passed)
+## Module 3 — Participant Registration (run 2026-12-09: server 245/245, client 60/60 passed)
 
 | ID | Requirement | Input | Expected | Actual | Result | Test file |
 |---|---|---|---|---|---|---|
@@ -146,3 +146,10 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T3-23 | Trigger and view | Cancel a team registration; count seats; fn_expire_holds() | Members and team name freed; view counts pending + confirmed; ended holds EXPIRED | as expected | Pass | `db/registrations` |
 | T3-24 | Registration models | Factory, seats, size message, rule order, cancel rules | As specified | as expected | Pass | `unit/registrations` |
 | T3-25 | HoldExpiryJob | Run, failing run, start/stop with fake timers | Reports expiries; never throws; runs every interval until stopped | as expected | Pass | `unit/registrations` |
+| T3-26 | FR-REG-01 (UI) | Participant registers for an individual event | One click; "You are registered", pending payment with hold end and time left; places reloaded | as expected | Pass | client `registrations` |
+| T3-27 | FR-REG-02 (UI) | Team form: name, then members one by one | Size shown live, Register disabled until 3–5; POST body with name and e-mails; overlap warning shown | as expected | Pass | client `registrations` |
+| T3-28 | Errors (UI) | Server 400 unknown e-mail, then 409 team name | Message under that member's row / under Team name, fields marked invalid | as expected | Pass | client `registrations` |
+| T3-29 | Already registered (UI) | Open an event you are registered for | Box shows the registration and members, no form | as expected | Pass | client `registrations` |
+| T3-30 | FR-REG-07 (UI) | Cancel from My registrations; member's view; tabs | Asks first, then DELETE and notice, card moves to Past; member sees "Only the team leader can cancel." | as expected | Pass | client `registrations` |
+| T3-31 | FR-REG-08 (UI) | Organizer Registrations: picker, counts, status chip, other event | Drafts not offered; counts of active entries and people; filter; individual event lists e-mails | as expected | Pass | client `registrations` |
+| T3-32 | FR-REG-08 CSV (UI) | Export CSV | File downloaded with the server's file name | as expected | Pass | client `registrations` |
