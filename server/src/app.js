@@ -12,6 +12,7 @@ const userRoutes = require('./routes/userRoutes');
 const venueRoutes = require('./routes/venueRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const { registrationRoutes } = require('./routes/registrationRoutes');
+const { paymentRoutes } = require('./routes/paymentRoutes');
 
 function createApp({ controllers, middleware }) {
   const app = express();
@@ -31,6 +32,7 @@ function createApp({ controllers, middleware }) {
   app.use('/api/venues', venueRoutes(controllers, middleware));
   app.use('/api/events', eventRoutes(controllers, middleware));
   app.use('/api/registrations', registrationRoutes(controllers, middleware));
+  app.use('/api/payments', paymentRoutes(controllers, middleware));
 
   app.use('/api', notFound);
   app.use(errorHandler);
