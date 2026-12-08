@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { BackLink, CategoryTag, PlacesMeter, StatusBadge } from '../components/eventUi';
 import { ErrorAlert } from '../components/ui';
+import { RegisterPanel } from '../components/RegisterPanel';
 import { entryText, formatDay, formatRange, formatTime, money, registrationText } from '../lib/eventFormat';
 
 function RoundItem({ round, startOpen }) {
@@ -77,7 +78,7 @@ function TakePart({ event, user }) {
         </Link>
       ) : (
         <button type="button" className="btn btn-amber" disabled>
-          {open ? 'Registration coming soon' : registrationText(event)}
+          {open ? 'Participants register here' : registrationText(event)}
         </button>
       )}
       <p>Registration closes when the first round starts.</p>
@@ -88,7 +89,7 @@ function TakePart({ event, user }) {
 export function EventDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const { data, error, loading } = useApi(() => eventsApi.get(id), id);
+  const { data, error, loading, reload } = useApi(() => eventsApi.get(id), id);
   const event = data?.event;
   const back = user?.role === 'organizer' ? { to: '/organizer/events', label: 'My events' } : { to: '/events', label: 'All events' };
 
@@ -180,7 +181,11 @@ export function EventDetailsPage() {
           </section>
         </div>
         <div className="side-col">
-          <TakePart event={event} user={user} />
+          {user?.role === 'participant' ? (
+            <RegisterPanel event={event} onRegistered={reload} />
+          ) : (
+            <TakePart event={event} user={user} />
+          )}
         </div>
       </div>
     </>

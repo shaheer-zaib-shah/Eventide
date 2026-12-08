@@ -111,3 +111,40 @@ export function venueText(venue) {
   if (!venue.others) return venue.name;
   return `${venue.name} + ${venue.others} more venue${venue.others === 1 ? '' : 's'}`;
 }
+
+// ---- Module 3: registrations ----
+
+export const REGISTRATION_STATUS = {
+  pending_payment: 'Pending payment',
+  confirmed: 'Confirmed',
+  cancelled: 'Cancelled',
+  expired: 'Expired',
+};
+
+export const isActiveRegistration = (r) => r.status === 'pending_payment' || r.status === 'confirmed';
+
+// "Sun 7 Mar, 14:20"
+export function formatMoment(iso) {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${formatTime(iso)}`;
+}
+
+// "31 h", "45 min" until the hold ends ("ended" once past).
+export function timeLeft(iso, now = Date.now()) {
+  const minutes = Math.floor((new Date(iso).getTime() - now) / 60000);
+  if (minutes <= 0) return 'ended';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? `${hours} h ${minutes % 60} min` : `${Math.floor(hours / 24)} days`;
+}
+
+// "Ali Raza (leader), Sara Khan"
+export function memberNames(registration) {
+  return registration.members.map((m) => (registration.kind === 'team' && m.isLeader ? `${m.fullName} (leader)` : m.fullName)).join(', ');
+}
+
+// A server field message without its "fieldName: " prefix, starting with a capital.
+export function plainMessage(message) {
+  const text = String(message ?? '').replace(/^[A-Za-z0-9.]+: /, '');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

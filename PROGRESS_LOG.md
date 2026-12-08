@@ -306,3 +306,30 @@ Claude Design canvas "Eventide Module 3 pages", same look as Modules 1–2:
 - **Participant, My registrations:** cards with status, members, and the hold end with time left. Pay now (Module 4). Cancel asks first, and only the leader sees it.
 - **Organizer, Registrations:** event picker, status chips, counts, a registrations table, and Export CSV.
 Waiting for approval before building the screens.
+
+## 2026-12-09 — Module 3: screens built in React (module complete)
+
+Built the three screens approved in the "Eventide Module 3 pages" canvas.
+- **Event details, register box** (`components/RegisterPanel.jsx`). Participants see it instead of the "Take part" box:
+  - One click for an individual event.
+  - Team name and member e-mails for a team event, with a live team-size check.
+  - Server errors appear under the member row or team name they concern.
+  - Success shows the hold end and time left, plus any overlap warning.
+  - If you are already registered, the box shows your registration instead of the form.
+- **My registrations** (`/participant/registrations`):
+  - Active / Past and cancelled / All tabs.
+  - Pending cards show the hold end and time left.
+  - The leader cancels after a confirmation; a member is told only the leader can.
+  - "Pay now" stays disabled until payments (Module 4).
+- **Registrations** (`/organizer/registrations`, organizer and Admin):
+  - Picker for non-draft events, with counts and status chips.
+  - A table of teams or participants with universities.
+  - Export CSV, through a new `apiDownload` in the API client that downloads with the token.
+  - Manage event links to it.
+- **Fix:** `App.jsx` had been reformatted to double quotes by a Prettier run in Module 2; it is back to the project's single-quote style.
+- **Tests:**
+  - New client file `pages/registrations.test.jsx`, 7 tests, T3-26..T3-32.
+  - **Client 60/60**, server 245/245, lint clean, build OK.
+- **Smoke test on the dev API:** team registration, seats left, member's list, organizer list, CSV, member cancel refused (403), leader cancel. It ran against the dev server you had running.
+  - I did not reset the dev DB, to keep your data.
+  - The smoke event ("Smoke Hack") was cancelled and the smoke accounts (`smoke.*`) deactivated.
