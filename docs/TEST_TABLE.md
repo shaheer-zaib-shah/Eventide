@@ -68,6 +68,38 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T1-35 | Layout guards | Participant opens `/admin/users`; log out; unbuilt menu page | Own home; login page + token cleared; not-found inside app frame | as expected | Pass | client `pages` |
 | T1-36 | Profile | Change phone; mismatched new passwords; wrong current password | Only `phone` sent + "Profile saved"; caught before API; message under field | as expected | Pass | client `pages` |
 | T1-37 | Admin users page | List, deactivate, role filter, create judge | "You" on own row, badge → Inactive, `role=judge` in query, staff form sent | as expected | Pass | client `pages` |
-| T1-38 | Admin settings page | End before start; then a valid end date | Error, no API call; then saved | as expected | Pass | client `pages` |
+| T1-38 | Admin settings page | Seat-hold hours 24; then a value the server refuses (500) | Only seat-hold shown, `{ seatHoldHours: 24 }` saved; server message under the field (no convention dates since the multi-event fix) | as expected | Pass | client `pages` |
 | T1-39 | End to end | Real API + Vite proxy on the dev database | Admin login, sign-up, login, profile edit, search, deactivate → token refused | as expected | Pass | manual smoke script |
 | T1-40 | FR-UM-09 expired session | Token rejected (401) while saving the profile | Login page with "Your session has expired. Please log in again.", token cleared; a normal logout shows no such message | as expected | Pass | client `pages` |
+
+## Module 2 — Events & Venue Scheduling (server; run 2026-12-08: server 210/210 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|---|---|---|---|---|---|---|
+| T2-01 | FR-EV-01 create | Valid team event in a free venue | 201, DRAFT, one round "Main" with the same venue and time | as expected | Pass | `api/events` |
+| T2-02 | FR-EV-02 times | End before start | 400 `endsAt: must be after the start time` | as expected | Pass | `api/events` |
+| T2-03 | FR-EV-02 team size | Max team size 12 | 400 `maxTeamSize: must be at most 10` | as expected | Pass | `api/events` |
+| T2-04 | FR-EV-02 fields | Start in the past, fee −5, min 4 > max 3 | 400 with all three field messages | as expected | Pass | `api/events` |
+| T2-05 | FR-EV-03 / BR-01 clash | Venue booked 09:00–12:00; new 10:00–13:00 | 409 "<venue> is booked 09:00–12:00 on 12 Mar 2030 by Speed Programming." | as expected | Pass | `api/events` |
+| T2-06 | FR-EV-03 back-to-back | New 12:00–13:00 after 09:00–12:00 | 201 | as expected | Pass | `api/events` |
+| T2-07 | FR-EV-04 / BR-02 capacity | Venue 60 seats, 30 teams × 4 | 422 "seats 60, but this event needs 120 (30 teams × 4)" | as expected | Pass | `api/events` |
+| T2-08 | FR-EV-04 exactly full | Venue 60, 20 teams × 3 | 201 | as expected | Pass | `api/events` |
+| T2-09 | FR-EV-05 criteria | Weights 40+25+20 = 85 | 422 "…add up to 100; these add up to 85." | as expected | Pass | `api/events` |
+| T2-10 | FR-EV-05 window | Round 17:00–19:00 in a 09:00–18:00 event | 400 "Rounds must lie inside the event's time window" | as expected | Pass | `api/events` |
+| T2-11 | FR-EV-05 rounds | Round with 3 criteria (50/30/20) | 201, order 2, criteria kept in order | as expected | Pass | `api/events` |
+| T2-12 | FR-EV-06 ownership | Organizer B edits / adds a round to A's event | 403 "You can only change your own events." | as expected | Pass | `api/events` |
+| T2-13 | FR-EV-06 re-check | Time change onto another event's slot; more teams than seats | 409 naming the clash; 422 capacity | as expected | Pass | `api/events` |
+| T2-14 | FR-EV-06 move | New event times | Single Main round moves with the event | as expected | Pass | `api/events` |
+| T2-15 | FR-EV-06 locked fields | Change fee after publishing | 422 "fee can only be changed while the event is a draft." | as expected | Pass | `api/events` |
+| T2-16 | FR-EV-07 browse | Filter Gaming; search by title; draft | Only Gaming listed; title found case-insensitively; drafts hidden (404 to others) | as expected | Pass | `api/events` |
+| T2-17 | FR-EV-08 venues | Delete venue with an upcoming booking; unused venue | 409; `{ deleted: true }` | as expected | Pass | `api/events` |
+| T2-18 | FR-EV-08 capacity cut | Cut capacity below an upcoming event's 60 seats | 422; 60 allowed | as expected | Pass | `api/events` |
+| T2-19 | FR-EV-08 roles | Organizer / no token adds a venue; duplicate name; capacity 0 | 403 / 401; 409; 400 | as expected | Pass | `api/events` |
+| T2-20 | FR-EV-09 timeline | Two rounds on a date, one the next day | Lane shows the two in start order; empty venues listed | as expected | Pass | `api/events` |
+| T2-21 | FR-EV-10 status | draft → completed; full flow to completed then edit | 422 invalid step; 422 "…is completed and can no longer be changed." | as expected | Pass | `api/events` |
+| T2-22 | FR-EV-10 cancel | Cancel an event, then book its slot | 409 before, 201 after (slot released) | as expected | Pass | `api/events` |
+| T2-23 | Rounds | Move round into a booked venue; delete last round; duplicate criterion name | 409; 422 "An event needs at least one round."; 400 | as expected | Pass | `api/events` |
+| T2-24 | BR-01 database | Overlapping rows inserted directly | 23P01 → 409; back-to-back and inactive rounds allowed | as expected | Pass | `db/events` |
+| T2-25 | Database checks | Round outside window; team size 12; solo with team sizes; venue name case | Trigger / check constraints refuse each | as expected | Pass | `db/events` |
+| T2-26 | VenueScheduler | Fake repository: free slot, clash, later round, over capacity, unknown / archived venue | Venue returned; 409; "(Final)" named; 422; 400 / 422 | as expected | Pass | `unit/events` |
+| T2-27 | TimeSlot / Event models | Overlap, back-to-back, contains, overnight text, seats, status steps, registration open | As specified | as expected | Pass | `unit/events` |

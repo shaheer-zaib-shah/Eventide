@@ -216,3 +216,15 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - Added the missing client test for FR-UM-09: when the server rejects the token mid-session, the app goes to the login page with "Your session has expired. Please log in again." and the token is cleared; a normal logout shows no such message (T1-40). Client 36/36.
 - Checked the user's report of "no tables in Neon": the tables (`app_settings`, `users`) are on the `dev` and `test` branches, which the app uses; the Neon console opens on the default `production` branch, which has never been used. No data problem.
 - Deleted the merged branch `fix/multi-event-settings` (local and GitHub).
+
+## 2026-12-08 — Module 2 (Events & Venue Scheduling): database and API
+
+Branch `feature/module-2-events`.
+- **Database** (`020_events.sql`, seed `020_venues.sql`): `venues` (unique name ignoring case, archived flag), `events` (own time window, team sizes 2–10 check, fee/prize/entries checks), `event_rounds` with the exclusion constraint `event_rounds_no_overlap` (active rounds only, back-to-back allowed) and a trigger keeping rounds inside the event window, `round_criteria`. Six starter venues seeded. No convention dates (multi-event decision).
+- **Models:** `TimeSlot` (overlaps / contains / describe in Pakistan time), `Venue`, `Event` (seats needed, status steps, registration open), `EventRound` + `Criterion` (weights = 100).
+- **API:** venues CRUD (Admin; delete refused with upcoming bookings, past-only venues archived, capacity cut refused below an upcoming event's need); `GET /api/venues/schedule?date=` timeline; events: public browse with category/search, detail (drafts only for owner/Admin), create (DRAFT + "Main" round), edit (re-checks every round; Main moves with the event; fee/type fixed after publishing), status flow (cancel frees venue slots), my events, add/move/delete rounds, replace criteria.
+- **Refactoring for the report (SDS 3.6):** commit `0cc1061` has the clash and capacity checks written twice inside `EventController`; commit `db14995` extracts them into `VenueScheduler` (Map<venueId, Booking[]>, loop with `TimeSlot.overlaps`). Same API tests pass before and after.
+- **Deferred:** FR-EV-06's "notify every registered participant" needs registrations (Module 3) and notifications (Module 5); the hook point is in `EventService.updateEvent`. Seats left shows the maximum until Module 3 counts registrations.
+- Also removed the last NASCON wording (README, package descriptions); added `TZ` to config for time messages.
+- Tests: **server 210/210** (new: 45 API, 10 DB, 18 unit), lint clean. T2-01..T2-27 in TEST_TABLE.
+- Next: UI screens (S3 browse, S4 event details, S9 create event + venue schedule, Admin venues) — designing them in Claude Design first.
