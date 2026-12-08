@@ -23,20 +23,17 @@ END;
 $$;
 
 -- -----------------------------------------------------------------------------
--- app_settings: one NASCON edition is managed at a time (SRS 2.5), so the
--- settings live in a single row (settings_id is always 1).
+-- app_settings: platform-wide rules the Admin can change. Eventide hosts many
+-- independent events, each with its own dates, so nothing here is tied to one
+-- event. A single row (settings_id is always 1).
 -- -----------------------------------------------------------------------------
 CREATE TABLE app_settings (
-  settings_id          SMALLINT     PRIMARY KEY DEFAULT 1,
-  convention_name      VARCHAR(100) NOT NULL,
-  convention_starts_on DATE         NOT NULL,
-  convention_ends_on   DATE         NOT NULL,
-  seat_hold_hours      SMALLINT     NOT NULL DEFAULT 48,   -- FR-REG-01
-  updated_at           TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  settings_id     SMALLINT    PRIMARY KEY DEFAULT 1,
+  seat_hold_hours SMALLINT    NOT NULL DEFAULT 48,   -- FR-REG-01: unpaid seat kept this long
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  CONSTRAINT app_settings_single_row  CHECK (settings_id = 1),
-  CONSTRAINT app_settings_dates_order CHECK (convention_ends_on >= convention_starts_on),
-  CONSTRAINT app_settings_hold_range  CHECK (seat_hold_hours BETWEEN 1 AND 168)
+  CONSTRAINT app_settings_single_row CHECK (settings_id = 1),
+  CONSTRAINT app_settings_hold_range CHECK (seat_hold_hours BETWEEN 1 AND 168)
 );
 
 CREATE TRIGGER trg_touch_updated_at
