@@ -86,17 +86,6 @@ export function SavedNote({ children }) {
   );
 }
 
-// "1–7 March 2027" from two ISO dates.
-export function formatDateRange(startsOn, endsOn) {
-  const opts = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
-  const start = new Date(`${startsOn}T00:00:00Z`);
-  const end = new Date(`${endsOn}T00:00:00Z`);
-  if (start.getUTCMonth() === end.getUTCMonth() && start.getUTCFullYear() === end.getUTCFullYear()) {
-    return `${start.getUTCDate()}–${end.toLocaleDateString('en-GB', opts)}`;
-  }
-  return `${start.toLocaleDateString('en-GB', opts)} – ${end.toLocaleDateString('en-GB', opts)}`;
-}
-
 export function formatDate(iso) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }

@@ -7,7 +7,7 @@ import { App } from '../App';
 import { AuthProvider } from '../context/AuthContext';
 import { tokenStore } from '../api/tokenStore';
 
-const CONVENTION = { name: 'NASCON 2027', startsOn: '2027-03-01', endsOn: '2027-03-07', seatHoldHours: 48 };
+const SETTINGS = { seatHoldHours: 48 };
 const MENUS = {
   participant: [
     { label: 'Dashboard', path: '/participant' },
@@ -44,7 +44,7 @@ function mockApi(handlers) {
   return calls;
 }
 
-const base = { 'GET /settings/convention': () => [200, { convention: CONVENTION }] };
+const base = { 'GET /settings': () => [200, { settings: SETTINGS }] };
 
 function loggedInAs(user, extra = {}) {
   tokenStore.set('token-1');
@@ -70,7 +70,7 @@ describe('login', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
-  test('right credentials -> role home with the role menu and convention dates', async () => {
+  test('right credentials -> role home with the role menu', async () => {
     const calls = mockApi({
       ...base,
       'POST /auth/login': () => [200, { token: 't', user: PARTICIPANT, dashboard: dash('participant') }],
@@ -83,7 +83,7 @@ describe('login', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome, Hamza' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getByRole('link', { name: 'Browse events' })).toHaveAttribute('href', '/events');
-    expect(await screen.findByText('NASCON 2027 runs 1–7 March 2027.')).toBeInTheDocument();
+    expect(screen.queryByText(/NASCON|convention/i)).not.toBeInTheDocument();
     expect(calls.find((c) => c.method === 'POST').body).toEqual({ email: 'hamza@bahria.edu.pk', password: 'secret123' });
     expect(tokenStore.get()).toBe('t');
   });
@@ -257,20 +257,28 @@ describe('admin users', () => {
 });
 
 describe('admin settings', () => {
-  test('end before start is caught on the page; valid values are saved', async () => {
-    const calls = loggedInAs(ADMIN, { 'PUT /settings/convention': (body) => [200, { convention: body }] });
+  test('shows only the seat-hold time (no event dates) and saves it', async () => {
+    const calls = loggedInAs(ADMIN, { 'PUT /settings': (body) => [200, { settings: body }] });
     renderAt('/admin/settings');
-    const end = await screen.findByLabelText('Ends on');
-    await userEvent.clear(end);
-    await userEvent.type(end, '2027-02-25');
-    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-    expect(screen.getByText('The convention must end on or after its start date.')).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
-
-    await userEvent.clear(end);
-    await userEvent.type(end, '2027-03-08');
+    const hours = await screen.findByLabelText('Hold a seat for (hours)');
+    expect(hours).toHaveValue(48);
+    expect(screen.queryByLabelText(/Starts on|Ends on/)).not.toBeInTheDocument();
+    await userEvent.clear(hours);
+    await userEvent.type(hours, '24');
     await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Settings saved')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PUT').body).toEqual({ ...CONVENTION, endsOn: '2027-03-08' });
+    expect(calls.find((c) => c.method === 'PUT').body).toEqual({ seatHoldHours: 24 });
+  });
+
+  test('a value the server refuses shows its message under the field', async () => {
+    loggedInAs(ADMIN, {
+      'PUT /settings': () => [400, { error: { code: 'VALIDATION_FAILED', message: 'seatHoldHours: must be at most 168 hours', details: { field: 'seatHoldHours', fields: { seatHoldHours: 'must be at most 168 hours' } } } }],
+    });
+    renderAt('/admin/settings');
+    const hours = await screen.findByLabelText('Hold a seat for (hours)');
+    await userEvent.clear(hours);
+    await userEvent.type(hours, '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('must be at most 168 hours')).toBeInTheDocument();
   });
 });

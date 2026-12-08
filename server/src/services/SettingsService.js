@@ -1,4 +1,6 @@
-const { NotFoundError, ValidationError } = require('../errors');
+const { NotFoundError } = require('../errors');
+
+const NOT_SET_UP = 'Platform settings have not been set up yet.';
 
 class SettingsService {
   #settings;
@@ -7,21 +9,16 @@ class SettingsService {
     this.#settings = settingsRepository;
   }
 
-  async getConvention() {
+  async getSettings() {
     const settings = await this.#settings.getCurrent();
-    if (!settings) {
-      throw new NotFoundError('Convention settings have not been set up yet.');
-    }
+    if (!settings) throw new NotFoundError(NOT_SET_UP);
     return settings;
   }
 
-  // Admin sets the convention dates and seat-hold time (SRS 2.5, FR-REG-01).
-  async updateConvention(changes) {
-    if (changes.endsOn < changes.startsOn) {
-      throw new ValidationError('The convention must end on or after its start date.', { field: 'endsOn' });
-    }
+  // Admin changes the seat-hold time (FR-REG-01).
+  async updateSettings(changes) {
     const settings = await this.#settings.update(changes);
-    if (!settings) throw new NotFoundError('Convention settings have not been set up yet.');
+    if (!settings) throw new NotFoundError(NOT_SET_UP);
     return settings;
   }
 }

@@ -17,9 +17,9 @@ function SignupBrand() {
   return (
     <>
       <div className="pitch">
-        <p className="eyebrow">NASCON 2027 · Bahria University</p>
-        <h2>Join the convention.</h2>
-        <p className="lead">Sign up as a participant to enter competitions, or as a sponsor to back the convention.</p>
+        <p className="eyebrow">Events · Competitions · Results</p>
+        <h2>Join Eventide.</h2>
+        <p className="lead">Sign up as a participant to enter events and competitions, or as a sponsor to back them.</p>
       </div>
       <ol className="steps" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {STEPS.map(([title, text], i) => (
@@ -81,7 +81,7 @@ export function SignupPage() {
     <AuthShell active="signup" brand={<SignupBrand />}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h1>Create your account</h1>
-        <p style={{ color: 'var(--muted)' }}>Organizer and judge accounts are created by the convention admin.</p>
+        <p style={{ color: 'var(--muted)' }}>Organizer and judge accounts are created by the admin.</p>
       </div>
 
       <ErrorAlert error={bannerError} />

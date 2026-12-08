@@ -2,8 +2,6 @@
 // then it greets the user and links to the first pages of their menu.
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { useConvention } from '../hooks/useConvention';
-import { formatDateRange } from '../components/ui';
 
 const DESCRIPTIONS = {
   'Browse events': 'See every competition, its fee and seats left, and register.',
@@ -12,7 +10,7 @@ const DESCRIPTIONS = {
   Users: 'Find accounts, create organizers and judges.',
   Venues: 'Rooms, halls and labs with their capacity.',
   Packages: 'Sponsorship packages and what each includes.',
-  Settings: 'Convention dates and how long seats are held.',
+  Settings: 'How long an unpaid seat is held.',
   'My events': 'Create events, set fees, rounds and schedules.',
   'Venue schedule': 'See which venues are free and when.',
   Registrations: 'Who signed up for your events.',
@@ -24,7 +22,6 @@ const DESCRIPTIONS = {
 
 export function HomePage() {
   const { user, dashboard } = useAuth();
-  const { convention } = useConvention();
   const firstName = user.role === 'admin' ? 'Admin' : user.fullName.replace(/^Dr\.?\s+/i, '').split(' ')[0];
   const shortcuts = (dashboard?.menu ?? []).slice(1).filter((item) => DESCRIPTIONS[item.label]).slice(0, 3);
 
@@ -33,11 +30,7 @@ export function HomePage() {
       <div className="page-head">
         <div>
           <h1>Welcome, {firstName}</h1>
-          {convention && (
-            <p className="page-sub">
-              {convention.name} runs {formatDateRange(convention.startsOn, convention.endsOn)}.
-            </p>
-          )}
+          {dashboard?.title && <p className="page-sub">{dashboard.title}</p>}
         </div>
       </div>
 
@@ -56,7 +49,7 @@ export function HomePage() {
       </div>
 
       <div className="alert alert-info">
-        <span>Your dashboard fills in as the convention gets going: registrations, payments and results will show up here.</span>
+        <span>Your dashboard fills in as you use Eventide: registrations, payments and results will show up here.</span>
       </div>
     </>
   );

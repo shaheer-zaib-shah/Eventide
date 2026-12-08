@@ -3,13 +3,11 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { HOME_BY_ROLE } from '../api/usersApi';
-import { useConvention } from '../hooks/useConvention';
 import { Logo } from './ui';
 
 export function AppLayout({ children }) {
   const { user, dashboard, logout } = useAuth();
   const navigate = useNavigate();
-  const { convention } = useConvention();
   const home = HOME_BY_ROLE[user.role];
 
   function handleLogout() {
@@ -23,7 +21,6 @@ export function AppLayout({ children }) {
         <NavLink to={home} className="brand-link">
           <Logo />
           <span className="wordmark">Eventide</span>
-          {convention && <span className="topbar-convention">{convention.name}</span>}
         </NavLink>
         <div className="topbar-user">
           <NavLink to="/profile" className="user-link" aria-label={`My profile: ${user.fullName}, ${user.role}`}>
