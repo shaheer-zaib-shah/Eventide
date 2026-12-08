@@ -26,3 +26,37 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T0-18 | Offline | `fetch` rejects | "You appear to be offline…" | as expected | Pass | client `apiClient` |
 | T0-19 | Page crash | Component throws while rendering | Recovery message + "Reload page", not blank | as expected | Pass | client `ErrorBoundary` |
 | T0-20 | API down on start page | `/api/*` returns 503 | Alert with message and reference ID | as expected | Pass | client `App` |
+
+## Module 1 — User Management
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|---|---|---|---|---|---|---|
+| T1-01 | FR-UM-01 sign-up | Valid participant form | 201, active, can log in at once | as expected | Pass | server `api/auth` |
+| T1-02 | FR-UM-01 sponsor sign-up | Valid sponsor form with company | 201 with `companyName` | as expected | Pass | server `api/auth` |
+| T1-03 | NFR-03 password storage | Sign-up, read row | bcrypt hash, cost 10, no plain text | `$2b$10$…` | Pass | server `api/auth` |
+| T1-04 | FR-UM-02 duplicate e-mail | Same e-mail in upper case | 409 "Email already registered" | as expected | Pass | server `api/auth` |
+| T1-05 | FR-UM-02 race | Two sign-ups with one e-mail at once | One 201, one 409 | as expected | Pass | server `api/auth` |
+| T1-06 | FR-UM-02 weak password | `abc`, `onlyletters` | 400 field messages | "must be at least 8 characters", "must contain at least one digit" | Pass | server `api/auth` |
+| T1-07 | FR-UM-03 / BR-15 | Sign-up as judge, organizer, admin | 400 on `role` | as expected | Pass | server `api/auth` |
+| T1-08 | Role-specific fields | Participant without university; sponsor without company | 400 naming the field | as expected | Pass | server `api/auth` |
+| T1-09 | FR-UM-04 login | Right credentials | 200, JWT with ID + role, 8 h expiry, role menu | as expected | Pass | server `api/auth` |
+| T1-10 | FR-UM-04 same message | Wrong password / unknown e-mail | Both 401 "Invalid email or password" | as expected | Pass | server `api/auth` |
+| T1-11 | NFR-04 injection | `' OR '1'='1' --` as e-mail | 401, no bypass | as expected | Pass | server `api/auth` |
+| T1-12 | FR-UM-05 lock | 5 wrong passwords, then right one | 5th and 6th: "Account locked, try again in 15 minutes" | as expected | Pass | server `api/auth` |
+| T1-13 | FR-UM-05 unlock | Lock moved into the past, right password | 200, counter reset | as expected | Pass | server `api/auth` |
+| T1-14 | FR-UM-09 expired token | JWT issued 9 h ago | 401 "Your session has expired…" | as expected | Pass | server `api/auth` |
+| T1-15 | FR-UM-06 forged / no token | Other secret; no header | 401 | as expected | Pass | server `api/auth` |
+| T1-16 | FR-UM-06 wrong role | Participant calls admin route | 403 | as expected | Pass | server `api/auth` |
+| T1-17 | FR-UM-08 profile | Edit name, phone, university | 200 with new values | as expected | Pass | server `api/users` |
+| T1-18 | FR-UM-08 protected fields | Set `role`, or company as participant | 400 | as expected | Pass | server `api/users` |
+| T1-19 | FR-UM-08 password change | Wrong current / right current / weak new | 400 / 204 and new works / 400 | as expected | Pass | server `api/users` |
+| T1-20 | FR-UM-03 staff accounts | Admin creates judge, organizer | 201; judge logs in, gets judge menu | as expected | Pass | server `api/users` |
+| T1-21 | FR-UM-07 list | Search by name + role; `%` search; paging | Matches only; `%` literal; total counts all | as expected | Pass | server `api/users` |
+| T1-22 | FR-UM-07 deactivate | Deactivate, log in; old token; reactivate | "Account disabled"; token refused at once; works again | as expected | Pass | server `api/users` |
+| T1-23 | Admin safety | Admin deactivates self / unknown user | 422 / 404 | as expected | Pass | server `api/users` |
+| T1-24 | Convention settings | Admin sets dates; end before start; participant | 200 / 400 `endsOn` / 403 | as expected | Pass | server `api/users` |
+| T1-25 | DB constraints | Case-only duplicate e-mail, missing role fields, bad e-mail, bad role | 23505→409, check violations, 22P02 | as expected | Pass | server `db/users` |
+| T1-26 | Seeded admin | Read admin row after reset | role admin, bcrypt cost 10 | as expected | Pass | server `db/users` |
+| T1-27 | SDS 3.2 polymorphism | Factory for 5 roles; `can`, `getDashboard`, `canJoinChat` | Right subclass and behaviour per role; `User` abstract | as expected | Pass | server `unit/users` |
+| T1-28 | Encapsulation | `toPublicJSON()` | No hash, no lock data | as expected | Pass | server `unit/users` |
+| T1-29 | Client route guard | No token / admin / participant on admin page / rejected token | Login / page / own home / token cleared | as expected | Pass | client `RequireAuth` |
