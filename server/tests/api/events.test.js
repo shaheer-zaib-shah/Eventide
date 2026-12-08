@@ -426,7 +426,11 @@ describe('status flow (FR-EV-10) and browsing (FR-EV-07)', () => {
     expect(gaming.body.events.length).toBeGreaterThan(0);
     expect(gaming.body.events.every((e) => e.category === 'gaming')).toBe(true);
     expect(gaming.body.events.map((e) => e.title)).toContain(title);
-    expect(gaming.body.events.find((e) => e.title === title)).toMatchObject({ entriesLeft: 16, maxEntries: 16 });
+    expect(gaming.body.events.find((e) => e.title === title)).toMatchObject({
+      entriesLeft: 16,
+      maxEntries: 16,
+      venue: { name: venue.name, others: 0 },
+    });
 
     const tech = await request(app).get('/api/events').query({ category: 'tech', q: title });
     expect(tech.body.events).toEqual([]);

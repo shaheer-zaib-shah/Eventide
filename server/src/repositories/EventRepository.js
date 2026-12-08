@@ -5,7 +5,10 @@ const { EventRound, Criterion } = require('../models/events/EventRound');
 const EVENT_COLUMNS = `e.event_id, e.organizer_id, u.full_name AS organizer_name, e.title, e.category,
   e.description, e.rules, e.event_type, e.min_team_size, e.max_team_size, e.max_entries, e.fee,
   e.prize_pool, e.starts_at, e.ends_at, e.status, e.created_at,
-  (SELECT min(r.starts_at) FROM event_rounds r WHERE r.event_id = e.event_id) AS first_round_at`;
+  (SELECT min(r.starts_at) FROM event_rounds r WHERE r.event_id = e.event_id) AS first_round_at,
+  (SELECT v.name FROM event_rounds r JOIN venues v ON v.venue_id = r.venue_id
+    WHERE r.event_id = e.event_id ORDER BY r.round_order LIMIT 1) AS first_venue_name,
+  (SELECT count(DISTINCT r.venue_id)::int FROM event_rounds r WHERE r.event_id = e.event_id) AS venue_count`;
 
 const ROUND_COLUMNS = `r.round_id, r.event_id, r.venue_id, v.name AS venue_name, r.name, r.round_order,
   r.starts_at, r.ends_at, r.results_published`;
