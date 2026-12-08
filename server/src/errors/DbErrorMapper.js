@@ -17,6 +17,23 @@ const CONSTRAINT_MESSAGES = new Map([
   ['users_full_name_not_blank', 'Full name must have at least 2 characters.'],
   ['users_participant_fields', 'Participants must give gender, university and phone.'],
   ['users_sponsor_fields', 'Sponsors must give a company name.'],
+  // Module 2 — venues, events, rounds, criteria
+  ['venues_name_lower_key', 'A venue with this name already exists.'],
+  ['venues_name_not_blank', 'Venue name must have at least 2 characters.'],
+  ['venues_capacity_range', 'Venue capacity must be between 1 and 100000.'],
+  ['events_title_not_blank', 'Event title must have at least 3 characters.'],
+  ['events_time_order', 'An event must end after it starts.'],
+  ['events_fee_range', 'The registration fee cannot be negative.'],
+  ['events_prize_range', 'The prize pool cannot be negative.'],
+  ['events_entries_range', 'An event must allow at least 1 participant or team.'],
+  ['events_team_sizes', 'Team events need a minimum of at least 2 and a maximum of at most 10, with minimum <= maximum.'],
+  ['event_rounds_no_overlap', 'This venue is already booked at that time.'],
+  ['event_rounds_time_order', 'A round must end after it starts.'],
+  ['event_rounds_within_event', "Round times must lie inside the event's time window."],
+  ['event_rounds_order_key', 'Two rounds of an event cannot have the same order.'],
+  ['round_criteria_name_key', 'Each criterion of a round needs a different name.'],
+  ['round_criteria_marks_range', 'Maximum marks must be more than 0.'],
+  ['round_criteria_weight_range', 'A criterion weight must be more than 0 and at most 100.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".

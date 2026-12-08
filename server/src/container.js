@@ -6,22 +6,30 @@ const config = require('./config/env');
 const HealthRepository = require('./repositories/HealthRepository');
 const SettingsRepository = require('./repositories/SettingsRepository');
 const UserRepository = require('./repositories/UserRepository');
+const VenueRepository = require('./repositories/VenueRepository');
+const EventRepository = require('./repositories/EventRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
 const SettingsService = require('./services/SettingsService');
 const AuthService = require('./services/AuthService');
 const UserService = require('./services/UserService');
+const VenueService = require('./services/VenueService');
+const EventService = require('./services/EventService');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
 const UserController = require('./controllers/UserController');
-const { authenticate } = require('./middleware/auth');
+const VenueController = require('./controllers/VenueController');
+const EventController = require('./controllers/EventController');
+const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
 function buildContainer({ db = pool } = {}) {
   const repositories = {
     healthRepository: new HealthRepository(db),
     settingsRepository: new SettingsRepository(db),
     userRepository: new UserRepository(db),
+    venueRepository: new VenueRepository(db),
+    eventRepository: new EventRepository(db),
   };
 
   const helpers = {
@@ -35,16 +43,22 @@ function buildContainer({ db = pool } = {}) {
     settingsService: new SettingsService(deps),
     authService: new AuthService(deps),
     userService: new UserService(deps),
+    venueService: new VenueService(deps),
+    eventService: new EventService(deps),
   };
 
   const controllers = {
     systemController: new SystemController(services),
     authController: new AuthController(services),
     userController: new UserController(services),
+    venueController: new VenueController(services),
+    // For now the controller reads venue bookings itself (clash and capacity checks).
+    eventController: new EventController({ ...services, venueRepository: repositories.venueRepository }),
   };
 
   const middleware = {
     authenticate: authenticate(services),
+    optionalAuthenticate: optionalAuthenticate(services),
   };
 
   return { db, repositories, services, controllers, middleware, helpers };
