@@ -14,10 +14,12 @@ const MAX_TEAM_SIZE = 10;
 class EventService {
   #events;
   #scheduler;
+  #registrations;
 
-  constructor({ eventRepository, venueScheduler }) {
+  constructor({ eventRepository, venueScheduler, registrationRepository = null }) {
     this.#events = eventRepository;
     this.#scheduler = venueScheduler;
+    this.#registrations = registrationRepository;
   }
 
   async browse(filters) {
@@ -77,6 +79,12 @@ class EventService {
     }
 
     const limits = this.#mergedLimits(event, changes);
+    if (changes.maxEntries !== undefined && changes.maxEntries < event.entriesTaken) {
+      throw new RuleViolationError(
+        `${event.entriesTaken} entries are already registered, so the maximum cannot go below ${event.entriesTaken}.`,
+        { field: 'maxEntries' }
+      );
+    }
     const window = new TimeSlot(changes.startsAt ?? event.window.start, changes.endsAt ?? event.window.end);
     if (!window.isValid()) throw new ValidationError('endsAt: must be after the start time', { field: 'endsAt' });
     if (changes.startsAt && window.start.getTime() !== event.window.start.getTime() && window.start <= new Date()) {
@@ -126,7 +134,7 @@ class EventService {
       }
     });
     // FR-EV-06 also asks to notify registered participants of a time or venue
-    // change; registrations arrive in Module 3 and notifications in Module 5.
+    // change; that arrives with notifications in Module 5.
     return this.#events.findById(eventId);
   }
 
@@ -143,7 +151,11 @@ class EventService {
     await this.#events.withTransaction(async (client) => {
       await this.#events.setStatus(eventId, status, client);
       // A cancelled event gives its venue slots back to other events.
-      if (status === Event.STATUS.CANCELLED) await this.#events.releaseRounds(eventId, client);
+      // Its registrations are cancelled too (refunds of paid ones come with Module 4).
+      if (status === Event.STATUS.CANCELLED) {
+        await this.#events.releaseRounds(eventId, client);
+        await this.#registrations?.cancelAllForEvent(eventId, client);
+      }
     });
     return this.#events.findById(eventId);
   }

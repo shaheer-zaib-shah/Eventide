@@ -1,6 +1,7 @@
 const config = require('./config/env');
 const buildContainer = require('./container');
 const createApp = require('./app');
+const HoldExpiryJob = require('./services/HoldExpiryJob');
 
 // Last-resort logging: an error that escapes every handler is logged, and the
 // process manager (node --watch in development) restarts the server if it exits.
@@ -15,12 +16,17 @@ process.on('uncaughtException', (err) => {
 const container = buildContainer();
 const app = createApp(container);
 
+// FR-REG-06: expire unpaid seat holds every 5 minutes.
+const holdExpiryJob = new HoldExpiryJob(container.services);
+holdExpiryJob.start();
+
 const server = app.listen(config.port, () => {
   console.log(`Eventide API (${config.nodeEnv}) listening on http://localhost:${config.port}`);
 });
 
 function shutdown(signal) {
   console.log(`${signal} received, closing server...`);
+  holdExpiryJob.stop();
   server.close(() => container.db.end().then(() => process.exit(0)));
 }
 process.on('SIGINT', shutdown);

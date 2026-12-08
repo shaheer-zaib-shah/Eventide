@@ -116,3 +116,33 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T2-38 | Round clash (UI) | Add a round the server refuses (409) | Server clash message shown in the add-round form | as expected | Pass | client `events` |
 | T2-39 | Venue schedule (UI) | Open /organizer/venues, click Next day | Own booking links to its manage page; next request asks for the following day | as expected | Pass | client `events` |
 | T2-40 | FR-EV-08 venues (UI) | Delete a booked venue; delete a past-only venue; add a venue | 409 message shown; "archived" note; POST with facilities as a list | as expected | Pass | client `events` |
+
+## Module 3 — Participant Registration (server; run 2026-12-09: server 245/245 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|---|---|---|---|---|---|---|
+| T3-01 | FR-REG-01 register | Participant registers for a published individual event | 201 PENDING_PAYMENT, hold = now + seat-hold hours, seats left −1 | as expected | Pass | `api/registrations` |
+| T3-02 | FR-REG-03 twice | Same user registers again | 409 "You are already registered for this event." | as expected | Pass | `api/registrations` |
+| T3-03 | Free event | Register for a fee-0 event | 201 CONFIRMED, no hold | as expected | Pass | `api/registrations` |
+| T3-04 | FR-REG-05 full | Second entry in a 1-entry event | 422 "Event is full." | as expected | Pass | `api/registrations` |
+| T3-05 | Last seat race (SDS 4.4) | Two participants register for the last seat at once | One 201, one 422; seats left 0 | as expected | Pass | `api/registrations` |
+| T3-06 | Wrong target | Draft event; organizer registers; team name on an individual event | 404; 403; 422 | as expected | Pass | `api/registrations` |
+| T3-07 | FR-REG-02 team | Leader + 2 members for a 3–5 event | 201, seats 3, team name, leader flagged | as expected | Pass | `api/registrations` |
+| T3-08 | BR-08 size | Team of 6, then of 2, for 3–5 | 422 "Team size must be 3 to 5…" | as expected | Pass | `api/registrations` |
+| T3-09 | UC-05 3d e-mails | Unknown e-mail; own e-mail; e-mail twice; a staff e-mail | 400 naming the e-mail (field memberEmails) | as expected | Pass | `api/registrations` |
+| T3-10 | Team name required | Team event without teamName | 400, field teamName | as expected | Pass | `api/registrations` |
+| T3-11 | BR-06 member elsewhere | Member already in another team of the event | 409 "Person 3 (e-mail) is already registered for this event." | as expected | Pass | `api/registrations` |
+| T3-12 | FR-REG-04 team name | "null pointers" after "Null Pointers" | 409, field teamName | as expected | Pass | `api/registrations` |
+| T3-13 | FR-REG-08 member view | A team member opens My registrations | The team registration is listed | as expected | Pass | `api/registrations` |
+| T3-14 | FR-REG-06 expiry | Hold set in the past, run the expiry | EXPIRED, seats +1, the person can register again | as expected | Pass | `api/registrations` |
+| T3-15 | FR-REG-07 cancel | Member cancels; stranger cancels; leader cancels; cancel again | 403; 404; 200 with seat and team name freed; 422 | as expected | Pass | `api/registrations` |
+| T3-16 | FR-REG-07 refund | Cancel a CONFIRMED paid registration | 200, refundDue true (payment step in Module 4) | as expected | Pass | `api/registrations` |
+| T3-17 | FR-REG-07 after start | Cancel once the event has started | 422 "…already started…" | as expected | Pass | `api/registrations` |
+| T3-18 | FR-REG-09 overlap | Register for an event overlapping a confirmed one | 201 with warning naming the other event and time | as expected | Pass | `api/registrations` |
+| T3-19 | FR-REG-08 organizer | List own event, filter by status, other organizer / participant / Admin, CSV | 200 / filtered; 403; 403; 200; CSV header + one row per registration, formula cells neutralised | as expected | Pass | `api/registrations` |
+| T3-20 | Max entries | Lower maxEntries below those registered | 422; equal to registered is allowed | as expected | Pass | `api/registrations` |
+| T3-21 | Event cancelled | Cancel an event with registrations | Its registrations become CANCELLED | as expected | Pass | `api/registrations` |
+| T3-22 | Database checks | Second active registration for a person; duplicate team name; bad owner, seats, missing hold | Unique index / check constraints refuse each | as expected | Pass | `db/registrations` |
+| T3-23 | Trigger and view | Cancel a team registration; count seats; fn_expire_holds() | Members and team name freed; view counts pending + confirmed; ended holds EXPIRED | as expected | Pass | `db/registrations` |
+| T3-24 | Registration models | Factory, seats, size message, rule order, cancel rules | As specified | as expected | Pass | `unit/registrations` |
+| T3-25 | HoldExpiryJob | Run, failing run, start/stop with fake timers | Reports expiries; never throws; runs every interval until stopped | as expected | Pass | `unit/registrations` |

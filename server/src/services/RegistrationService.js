@@ -1,0 +1,184 @@
+// Participant registration (SRS 3.3, UC-05): create, cancel and expire
+// registrations, and list them for participants and organizers.
+const RegistrationFactory = require('../models/registrations/RegistrationFactory');
+const Registration = require('../models/registrations/Registration');
+const TimeSlot = require('../models/events/TimeSlot');
+const P = require('../models/users/permissions');
+const { NotFoundError, ForbiddenError, ValidationError } = require('../errors');
+
+const DEFAULT_HOLD_HOURS = 48;
+const HOUR_MS = 60 * 60 * 1000;
+
+// CSV cell: quoted, and a leading = + - @ is neutralised so a spreadsheet
+// never runs a name as a formula (CSV injection).
+function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+class RegistrationService {
+  #registrations;
+  #events;
+  #users;
+  #settings;
+
+  constructor({ registrationRepository, eventRepository, userRepository, settingsRepository }) {
+    this.#registrations = registrationRepository;
+    this.#events = eventRepository;
+    this.#users = userRepository;
+    this.#settings = settingsRepository;
+  }
+
+  /**
+   * FR-REG-01..05, FR-REG-09. Returns { registration, warning }.
+   * @param {import('../models/users/User')} participant the person registering (the leader for teams)
+   * @param {{ teamName?: string, memberEmails?: string[] }} data
+   */
+  async register(participant, eventId, { teamName, memberEmails = [] } = {}) {
+    if (!participant.can(P.REGISTRATION_CREATE)) throw new ForbiddenError('Only participants can register for events.');
+    await this.#registrations.expireHolds(); // a hold that just ended frees its seat first
+
+    const event = await this.#events.findById(eventId);
+    if (!event || !event.isPublic()) throw new NotFoundError('Event not found.');
+    if (event.type === 'team' && !teamName) {
+      throw new ValidationError('teamName: is required for a team event', { field: 'teamName' });
+    }
+
+    const leader = { id: participant.getId(), fullName: participant.getFullName(), email: participant.getEmail() };
+    const members = event.type === 'team' ? await this.#membersFrom(memberEmails, leader) : [];
+    const registration = RegistrationFactory.create({ event, leader, teamName: teamName ?? null, members });
+    const free = event.toSummaryJSON().fee === 0;
+    const holdHours = (await this.#settings.getCurrent())?.seatHoldHours ?? DEFAULT_HOLD_HOURS;
+
+    const registrationId = await this.#registrations.withTransaction(async (client) => {
+      await this.#registrations.lockEvent(event.id, client);
+      const seats = await this.#registrations.seatsOf(event.id, client);
+      const existing = {
+        entriesLeft: seats.entriesLeft,
+        activeMembers: await this.#registrations.activeMembers(event.id, registration.memberIds(), client),
+        teamNameTaken: registration.kind() === 'team' ? await this.#registrations.teamNameTaken(event.id, teamName, client) : false,
+      };
+      registration.validate(event, existing);
+      // A free event needs no payment, so its registration is confirmed at once.
+      return this.#registrations.create(
+        registration,
+        free
+          ? { status: Registration.STATUS.CONFIRMED, holdExpiresAt: null }
+          : { status: Registration.STATUS.PENDING_PAYMENT, holdExpiresAt: new Date(Date.now() + holdHours * HOUR_MS) },
+        client
+      );
+    });
+
+    // Module 5 will push the new seats-left figure to everyone viewing the event.
+    const saved = await this.#registrations.findById(registrationId);
+    const warning = await this.#overlapWarning(event.id, registration.memberIds(), leader.id);
+    return { registration: saved, warning };
+  }
+
+  // FR-REG-07: the participant (or team leader) cancels before the event starts.
+  async cancel(user, registrationId) {
+    const registration = await this.#registrations.findById(registrationId);
+    if (!registration || !registration.hasMember(user.getId())) throw new NotFoundError('Registration not found.');
+    if (!registration.canBeCancelledBy(user)) throw new ForbiddenError('Only the team leader can cancel this registration.');
+    registration.assertCancellable();
+    const wasConfirmed = registration.status === Registration.STATUS.CONFIRMED;
+    await this.#registrations.cancel(registrationId);
+    // FR-REG-07: a cancelled CONFIRMED registration marks its payment
+    // REFUND_PENDING; payments arrive in Module 4, which adds that step here.
+    return { registration: await this.#registrations.findById(registrationId), refundDue: wasConfirmed && registration.event.fee > 0 };
+  }
+
+  async listMine(user) {
+    return this.#registrations.listForUser(user.getId());
+  }
+
+  // FR-REG-08: the organizer of the event, or the Admin.
+  async listForEvent(user, eventId, { status = null } = {}) {
+    const event = await this.#manageableEvent(user, eventId);
+    const registrations = await this.#registrations.listForEvent(eventId, { status });
+    return { event, registrations };
+  }
+
+  // FR-REG-08: one CSV row per registration.
+  async exportCsv(user, eventId) {
+    const { event, registrations } = await this.listForEvent(user, eventId);
+    const header = ['Registration', 'Status', 'Team', 'Leader / participant', 'Leader e-mail', 'Members', 'Universities', 'People', 'Registered at', 'Hold ends at'];
+    const lines = registrations.map((r) => {
+      const json = r.toJSON();
+      const leader = json.members.find((m) => m.isLeader) ?? json.members[0];
+      return [
+        json.id,
+        json.status,
+        json.team?.name ?? '',
+        leader?.fullName,
+        leader?.email,
+        json.members.map((m) => `${m.fullName} <${m.email}>`).join('; '),
+        [...new Set(json.members.map((m) => m.university).filter(Boolean))].join('; '),
+        json.seatCount,
+        new Date(json.createdAt).toISOString(),
+        json.holdExpiresAt ? new Date(json.holdExpiresAt).toISOString() : '',
+      ]
+        .map(csvCell)
+        .join(',');
+    });
+    const fileName = `${event.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'event'}-registrations.csv`;
+    return { fileName, csv: [header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n' };
+  }
+
+  // FR-REG-06: run every few minutes by HoldExpiryJob.
+  async expireHolds() {
+    return this.#registrations.expireHolds();
+  }
+
+  // ---- helpers ----------------------------------------------------------------------
+
+  // Team members by e-mail: each must be an active Participant account (UC-05 3d).
+  async #membersFrom(memberEmails, leader) {
+    const emails = memberEmails.map((e) => e.trim().toLowerCase());
+    const seen = new Set();
+    for (const email of emails) {
+      if (email === leader.email.toLowerCase()) {
+        throw new ValidationError('memberEmails: do not list your own e-mail; you are added as the team leader', { field: 'memberEmails' });
+      }
+      if (seen.has(email)) throw new ValidationError(`memberEmails: ${email} is listed twice`, { field: 'memberEmails' });
+      seen.add(email);
+    }
+    const users = await this.#users.findByEmails(emails);
+    const byEmail = new Map(users.map((u) => [u.getEmail().toLowerCase(), u]));
+    return emails.map((email) => {
+      const user = byEmail.get(email);
+      if (!user || user.getRole() !== 'participant') {
+        throw new ValidationError(`memberEmails: no participant account uses ${email}. Ask them to sign up first.`, {
+          field: 'memberEmails',
+          email,
+        });
+      }
+      if (!user.isActive()) {
+        throw new ValidationError(`memberEmails: the account ${email} is deactivated`, { field: 'memberEmails', email });
+      }
+      return { id: user.getId(), fullName: user.getFullName(), email: user.getEmail() };
+    });
+  }
+
+  async #overlapWarning(eventId, userIds, leaderId) {
+    const clashes = await this.#registrations.confirmedOverlaps(eventId, userIds);
+    if (!clashes.length) return null;
+    const parts = clashes.map((c) => {
+      const who = c.user_id === leaderId ? 'You have' : `${c.full_name} has`;
+      return `${who} ${c.title} at ${new TimeSlot(c.starts_at, c.ends_at).describe()}`;
+    });
+    return `Registered, but the rounds overlap other events: ${parts.join('; ')}.`;
+  }
+
+  async #manageableEvent(user, eventId) {
+    const event = await this.#events.findById(eventId);
+    if (!event) throw new NotFoundError('Event not found.');
+    if (!(event.isOwnedBy(user) || user.can(P.EVENT_MANAGE_ANY))) {
+      throw new ForbiddenError('You can only see registrations of your own events.');
+    }
+    return event;
+  }
+}
+
+module.exports = RegistrationService;

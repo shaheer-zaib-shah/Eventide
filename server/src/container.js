@@ -8,6 +8,7 @@ const SettingsRepository = require('./repositories/SettingsRepository');
 const UserRepository = require('./repositories/UserRepository');
 const VenueRepository = require('./repositories/VenueRepository');
 const EventRepository = require('./repositories/EventRepository');
+const RegistrationRepository = require('./repositories/RegistrationRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
@@ -17,11 +18,13 @@ const UserService = require('./services/UserService');
 const VenueService = require('./services/VenueService');
 const VenueScheduler = require('./services/VenueScheduler');
 const EventService = require('./services/EventService');
+const RegistrationService = require('./services/RegistrationService');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
 const UserController = require('./controllers/UserController');
 const VenueController = require('./controllers/VenueController');
 const EventController = require('./controllers/EventController');
+const RegistrationController = require('./controllers/RegistrationController');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
 function buildContainer({ db = pool } = {}) {
@@ -31,6 +34,7 @@ function buildContainer({ db = pool } = {}) {
     userRepository: new UserRepository(db),
     venueRepository: new VenueRepository(db),
     eventRepository: new EventRepository(db),
+    registrationRepository: new RegistrationRepository(db),
   };
 
   const helpers = {
@@ -48,6 +52,7 @@ function buildContainer({ db = pool } = {}) {
     venueService: new VenueService(deps),
     venueScheduler,
     eventService: new EventService({ ...deps, venueScheduler }),
+    registrationService: new RegistrationService(deps),
   };
 
   const controllers = {
@@ -56,6 +61,7 @@ function buildContainer({ db = pool } = {}) {
     userController: new UserController(services),
     venueController: new VenueController(services),
     eventController: new EventController(services),
+    registrationController: new RegistrationController(services),
   };
 
   const middleware = {

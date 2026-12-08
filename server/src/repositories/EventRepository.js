@@ -8,7 +8,8 @@ const EVENT_COLUMNS = `e.event_id, e.organizer_id, u.full_name AS organizer_name
   (SELECT min(r.starts_at) FROM event_rounds r WHERE r.event_id = e.event_id) AS first_round_at,
   (SELECT v.name FROM event_rounds r JOIN venues v ON v.venue_id = r.venue_id
     WHERE r.event_id = e.event_id ORDER BY r.round_order LIMIT 1) AS first_venue_name,
-  (SELECT count(DISTINCT r.venue_id)::int FROM event_rounds r WHERE r.event_id = e.event_id) AS venue_count`;
+  (SELECT count(DISTINCT r.venue_id)::int FROM event_rounds r WHERE r.event_id = e.event_id) AS venue_count,
+  (SELECT s.entries_taken FROM v_event_seats s WHERE s.event_id = e.event_id) AS entries_taken`;
 
 const ROUND_COLUMNS = `r.round_id, r.event_id, r.venue_id, v.name AS venue_name, r.name, r.round_order,
   r.starts_at, r.ends_at, r.results_published`;
