@@ -2,7 +2,7 @@
   "name": "eventide-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Eventide (NASCON Event Management System) - Express API",
+  "description": "Eventide - multi-event management platform (Express API)",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"
