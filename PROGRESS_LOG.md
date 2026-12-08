@@ -333,3 +333,8 @@ Built the three screens approved in the "Eventide Module 3 pages" canvas.
 - **Smoke test on the dev API:** team registration, seats left, member's list, organizer list, CSV, member cancel refused (403), leader cancel. It ran against the dev server you had running.
   - I did not reset the dev DB, to keep your data.
   - The smoke event ("Smoke Hack") was cancelled and the smoke accounts (`smoke.*`) deactivated.
+
+## 2026-12-09 — Module 3 merged; Module 4 branch
+
+- Merged `feature/module-3-registration` into `main` with `--no-ff` (merge commit `a47f5ff`). On main: client 60/60, server 245/245, lint clean, build OK.
+- Created branch `feature/module-4-payments`.
