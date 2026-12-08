@@ -57,7 +57,31 @@ async function adminToken(app) {
   return login(app, email, password);
 }
 
+// An Organizer or Judge created by the Admin (FR-UM-03), already logged in.
+async function staffAccount(app, adminTok, role = 'organizer', fullName = 'Sana Malik') {
+  const data = { role, fullName, email: uniqueEmail(role), password: 'staff12345' };
+  const res = await request(app).post('/api/users').set('Authorization', 'Bearer ' + adminTok).send(data);
+  if (res.status !== 201) throw new Error('staff account failed: ' + res.status + ' ' + JSON.stringify(res.body));
+  return { user: res.body.user, token: await login(app, data.email, data.password) };
+}
+
+// A venue with a unique name, so test files never share bookings.
+let venueCounter = 0;
+async function newVenue(app, adminTok, overrides = {}) {
+  venueCounter += 1;
+  const data = { name: 'Test Lab ' + process.pid + '-' + Date.now() + '-' + venueCounter, type: 'lab', capacity: 60, location: 'Block C', ...overrides };
+  const res = await request(app).post('/api/venues').set('Authorization', 'Bearer ' + adminTok).send(data);
+  if (res.status !== 201) throw new Error('venue failed: ' + res.status + ' ' + JSON.stringify(res.body));
+  return res.body.venue;
+}
+
+// '2030-03-12', '09:00' -> ISO time in Pakistan time (+05:00).
+const at = (date, time) => date + 'T' + time + ':00+05:00';
+
 module.exports = {
+  staffAccount,
+  newVenue,
+  at,
   uniqueEmail,
   buildTestApp,
   participantData,

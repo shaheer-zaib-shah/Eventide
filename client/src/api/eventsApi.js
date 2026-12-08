@@ -1,0 +1,32 @@
+// Module 2 endpoints: venues, events, rounds and criteria (FR-EV-01..10).
+import { api } from './apiClient';
+
+function query(params) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
+export const eventsApi = {
+  browse: ({ category, q, page = 1, pageSize = 12 } = {}) => api.get(`/events${query({ category, q, page, pageSize })}`),
+  get: (id, options) => api.get(`/events/${id}`, options),
+  mine: () => api.get('/events/mine'),
+  create: (data) => api.post('/events', data),
+  update: (id, changes) => api.patch(`/events/${id}`, changes),
+  setStatus: (id, status) => api.patch(`/events/${id}/status`, { status }),
+  addRound: (id, data) => api.post(`/events/${id}/rounds`, data),
+  updateRound: (id, roundId, changes) => api.patch(`/events/${id}/rounds/${roundId}`, changes),
+  deleteRound: (id, roundId) => api.delete(`/events/${id}/rounds/${roundId}`),
+  setCriteria: (id, roundId, criteria) => api.put(`/events/${id}/rounds/${roundId}/criteria`, { criteria }),
+};
+
+export const venuesApi = {
+  list: ({ includeArchived = false } = {}) => api.get(`/venues${query({ includeArchived: includeArchived || undefined })}`),
+  create: (data) => api.post('/venues', data),
+  update: (id, changes) => api.patch(`/venues/${id}`, changes),
+  remove: (id) => api.delete(`/venues/${id}`),
+  schedule: (date) => api.get(`/venues/schedule${query({ date })}`),
+};

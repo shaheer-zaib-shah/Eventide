@@ -9,6 +9,8 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 const systemRoutes = require('./routes/systemRoutes');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
+const venueRoutes = require('./routes/venueRoutes');
+const eventRoutes = require('./routes/eventRoutes');
 
 function createApp({ controllers, middleware }) {
   const app = express();
@@ -25,6 +27,8 @@ function createApp({ controllers, middleware }) {
   app.use('/api', systemRoutes(controllers, middleware));
   app.use('/api/auth', authRoutes(controllers));
   app.use('/api/users', userRoutes(controllers, middleware));
+  app.use('/api/venues', venueRoutes(controllers, middleware));
+  app.use('/api/events', eventRoutes(controllers, middleware));
 
   app.use('/api', notFound);
   app.use(errorHandler);

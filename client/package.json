@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Eventide (NASCON Event Management System) - React client",
+  "description": "Eventide - multi-event management platform (React client)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
