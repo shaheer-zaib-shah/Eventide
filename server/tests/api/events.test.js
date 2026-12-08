@@ -337,3 +337,271 @@ describe('viewing events', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('editing events (FR-EV-06)', () => {
+  let venue;
+  let event;
+  const patch = (token, body, id = event.id) => request(app).patch(`/api/events/${id}`).set(auth(token)).send(body);
+
+  beforeEach(async () => {
+    venue = await h.newVenue(app, admin, { capacity: 80 });
+    event = (await createEvent(organizer.token, eventData(venue.id))).body.event;
+  });
+
+  test('Organizer B edits A\'s event -> 403', async () => {
+    const res = await patch(otherOrganizer.token, { title: 'Taken over' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toBe('You can only change your own events.');
+  });
+
+  test('new times move the single Main round with the event', async () => {
+    const res = await patch(organizer.token, { startsAt: h.at(DAY, '13:00'), endsAt: h.at(DAY, '16:00') });
+    expect(res.status).toBe(200);
+    expect(new Date(res.body.event.startsAt)).toEqual(new Date(h.at(DAY, '13:00')));
+    expect(new Date(res.body.event.rounds[0].startsAt)).toEqual(new Date(h.at(DAY, '13:00')));
+    expect(new Date(res.body.event.rounds[0].endsAt)).toEqual(new Date(h.at(DAY, '16:00')));
+  });
+
+  test('a time change re-runs the clash check -> 409', async () => {
+    await createEvent(
+      otherOrganizer.token,
+      eventData(venue.id, { title: 'Robo Race', startsAt: h.at(DAY, '14:00'), endsAt: h.at(DAY, '17:00') })
+    );
+    const res = await patch(organizer.token, { startsAt: h.at(DAY, '13:00'), endsAt: h.at(DAY, '16:00') });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe(`${venue.name} is booked 14:00–17:00 on 12 Mar 2030 by Robo Race.`);
+  });
+
+  test('more teams than the venue can seat -> 422', async () => {
+    const res = await patch(organizer.token, { maxEntries: 30 }); // 30 × 3 = 90 > 80
+    expect(res.status).toBe(422);
+    expect(res.body.error.message).toBe(`${venue.name} seats 80, but this event needs 90 (30 teams × 3).`);
+  });
+
+  test('shrinking the window past a later round -> 400', async () => {
+    await patch(organizer.token, { endsAt: h.at(DAY, '18:00') }); // window and Main both become 09:00–18:00
+    const other = await h.newVenue(app, admin, { capacity: 80 });
+    const withFinal = await request(app)
+      .post(`/api/events/${event.id}/rounds`)
+      .set(auth(organizer.token))
+      .send({ name: 'Final', venueId: other.id, startsAt: h.at(DAY, '16:00'), endsAt: h.at(DAY, '18:00') });
+    expect(withFinal.status).toBe(201);
+    const res = await patch(organizer.token, { endsAt: h.at(DAY, '17:00') });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/Round "Final" .* would fall outside the new event times/);
+  });
+
+  test('fee and team type are fixed once published -> 422', async () => {
+    expect((await request(app).patch(`/api/events/${event.id}/status`).set(auth(organizer.token)).send({ status: 'published' })).status).toBe(200);
+    const res = await patch(organizer.token, { fee: 2000 });
+    expect(res.status).toBe(422);
+    expect(res.body.error.message).toBe('fee can only be changed while the event is a draft.');
+    expect((await patch(organizer.token, { title: 'Speed Programming 2030' })).status).toBe(200);
+  });
+
+  test('a draft may switch from team to individual', async () => {
+    const res = await patch(organizer.token, { type: 'individual', maxEntries: 50 });
+    expect(res.status).toBe(200);
+    expect(res.body.event).toMatchObject({ type: 'individual', minTeamSize: null, maxTeamSize: null, seatsNeeded: 50 });
+  });
+});
+
+describe('status flow (FR-EV-10) and browsing (FR-EV-07)', () => {
+  const setStatus = (token, id, status) =>
+    request(app).patch(`/api/events/${id}/status`).set(auth(token)).send({ status });
+
+  test('publish -> listed publicly; filter by category shows only that category', async () => {
+    const venue = await h.newVenue(app, admin, { capacity: 200 });
+    const title = `Valorant Cup ${Date.now()}`;
+    const { body } = await createEvent(
+      organizer.token,
+      eventData(venue.id, { title, category: 'gaming', maxEntries: 16, minTeamSize: 5, maxTeamSize: 5 })
+    );
+    const published = await setStatus(organizer.token, body.event.id, 'published');
+    expect(published.status).toBe(200);
+    expect(published.body.event).toMatchObject({ status: 'published', registrationOpen: true });
+
+    const gaming = await request(app).get('/api/events').query({ category: 'gaming' });
+    expect(gaming.status).toBe(200);
+    expect(gaming.body.events.length).toBeGreaterThan(0);
+    expect(gaming.body.events.every((e) => e.category === 'gaming')).toBe(true);
+    expect(gaming.body.events.map((e) => e.title)).toContain(title);
+    expect(gaming.body.events.find((e) => e.title === title)).toMatchObject({ entriesLeft: 16, maxEntries: 16 });
+
+    const tech = await request(app).get('/api/events').query({ category: 'tech', q: title });
+    expect(tech.body.events).toEqual([]);
+
+    const search = await request(app).get('/api/events').query({ q: title.slice(0, 12).toLowerCase() });
+    expect(search.body.events.map((e) => e.title)).toContain(title);
+
+    expect((await request(app).get(`/api/events/${body.event.id}`)).status).toBe(200); // public now
+  });
+
+  test('draft -> completed is not a valid step -> 422', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id));
+    const res = await setStatus(organizer.token, body.event.id, 'completed');
+    expect(res.status).toBe(422);
+    expect(res.body.error.message).toBe('A draft event cannot be changed to completed.');
+  });
+
+  test('full flow published -> ongoing -> completed; then no more changes', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id));
+    for (const status of ['published', 'ongoing', 'completed']) {
+      expect((await setStatus(organizer.token, body.event.id, status)).status).toBe(200);
+    }
+    const edit = await request(app).patch(`/api/events/${body.event.id}`).set(auth(organizer.token)).send({ title: 'Late edit' });
+    expect(edit.status).toBe(422);
+    expect(edit.body.error.message).toBe('This event is completed and can no longer be changed.');
+  });
+
+  test('cancelling frees the venue slot for another event', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id));
+    expect((await createEvent(otherOrganizer.token, eventData(venue.id, { title: 'Second try' }))).status).toBe(409);
+    expect((await setStatus(organizer.token, body.event.id, 'cancelled')).status).toBe(200);
+    expect((await createEvent(otherOrganizer.token, eventData(venue.id, { title: 'Second try' }))).status).toBe(201);
+  });
+
+  test('another organizer cannot publish my event -> 403; participant -> 403', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id));
+    expect((await setStatus(otherOrganizer.token, body.event.id, 'published')).status).toBe(403);
+    expect((await setStatus(participant.token, body.event.id, 'published')).status).toBe(403);
+  });
+
+  test('My events lists only my own events, drafts included', async () => {
+    const venue = await h.newVenue(app, admin);
+    const mineTitle = `Mine ${Date.now()}`;
+    const theirsTitle = `Theirs ${Date.now()}`;
+    await createEvent(organizer.token, eventData(venue.id, { title: mineTitle }));
+    await createEvent(
+      otherOrganizer.token,
+      eventData(venue.id, { title: theirsTitle, startsAt: h.at(DAY, '13:00'), endsAt: h.at(DAY, '15:00') })
+    );
+    const res = await request(app).get('/api/events/mine').set(auth(organizer.token));
+    expect(res.status).toBe(200);
+    const titles = res.body.events.map((e) => e.title);
+    expect(titles).toContain(mineTitle);
+    expect(titles).not.toContain(theirsTitle);
+    const all = await request(app).get('/api/events/mine').set(auth(admin));
+    expect(all.body.events.map((e) => e.title)).toEqual(expect.arrayContaining([mineTitle, theirsTitle]));
+  });
+});
+
+describe('changing rounds and criteria', () => {
+  let venue;
+  let event;
+  let final;
+
+  beforeEach(async () => {
+    venue = await h.newVenue(app, admin, { capacity: 100 });
+    event = (
+      await createEvent(organizer.token, eventData(venue.id, { startsAt: h.at(DAY, '09:00'), endsAt: h.at(DAY, '18:00') }))
+    ).body.event;
+    const other = await h.newVenue(app, admin, { capacity: 100 });
+    const res = await request(app)
+      .post(`/api/events/${event.id}/rounds`)
+      .set(auth(organizer.token))
+      .send({ name: 'Final', venueId: other.id, startsAt: h.at(DAY, '14:00'), endsAt: h.at(DAY, '16:00') });
+    final = res.body.event.rounds.find((r) => r.name === 'Final');
+  });
+
+  const roundUrl = (round = final) => `/api/events/${event.id}/rounds/${round.id}`;
+
+  test('moving a round into a booked venue -> 409; to a free time -> 200', async () => {
+    const clash = await request(app)
+      .patch(roundUrl())
+      .set(auth(organizer.token))
+      .send({ venueId: venue.id }); // Main uses this venue all day
+    expect(clash.status).toBe(409);
+    expect(clash.body.error.message).toMatch(/is booked 09:00–18:00 on 12 Mar 2030 by Speed Programming/);
+
+    const moved = await request(app)
+      .patch(roundUrl())
+      .set(auth(organizer.token))
+      .send({ startsAt: h.at(DAY, '15:00'), endsAt: h.at(DAY, '17:00') });
+    expect(moved.status).toBe(200);
+    const round = moved.body.event.rounds.find((r) => r.id === final.id);
+    expect(new Date(round.startsAt)).toEqual(new Date(h.at(DAY, '15:00')));
+  });
+
+  test('criteria: 85 -> 422; 100 -> saved in order', async () => {
+    const bad = await request(app)
+      .put(`${roundUrl()}/criteria`)
+      .set(auth(organizer.token))
+      .send({ criteria: [{ name: 'Design', maxMarks: 10, weight: 85 }] });
+    expect(bad.status).toBe(422);
+    const ok = await request(app)
+      .put(`${roundUrl()}/criteria`)
+      .set(auth(organizer.token))
+      .send({
+        criteria: [
+          { name: 'Design', maxMarks: 10, weight: 60 },
+          { name: 'Demo', maxMarks: 10, weight: 40 },
+        ],
+      });
+    expect(ok.status).toBe(200);
+    const round = ok.body.event.rounds.find((r) => r.id === final.id);
+    expect(round.criteria.map((c) => c.name)).toEqual(['Design', 'Demo']);
+  });
+
+  test('two criteria with one name -> 400', async () => {
+    const res = await request(app)
+      .put(`${roundUrl()}/criteria`)
+      .set(auth(organizer.token))
+      .send({
+        criteria: [
+          { name: 'Demo', maxMarks: 10, weight: 50 },
+          { name: 'demo', maxMarks: 10, weight: 50 },
+        ],
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fields['criteria.1.name']).toBe('is used twice');
+  });
+
+  test('deleting rounds: a draft may drop a round but must keep one', async () => {
+    const res = await request(app).delete(roundUrl()).set(auth(organizer.token));
+    expect(res.status).toBe(200);
+    expect(res.body.event.rounds).toHaveLength(1);
+    const last = await request(app).delete(roundUrl(res.body.event.rounds[0])).set(auth(organizer.token));
+    expect(last.status).toBe(422);
+    expect(last.body.error.message).toBe('An event needs at least one round.');
+  });
+
+  test('unknown round -> 404', async () => {
+    const res = await request(app).delete(`/api/events/${event.id}/rounds/999999`).set(auth(organizer.token));
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('venue timeline (FR-EV-09)', () => {
+  test('shows every round booked on that date, per venue', async () => {
+    const venue = await h.newVenue(app, admin, { capacity: 100 });
+    const date = '2030-04-02';
+    await createEvent(
+      organizer.token,
+      eventData(venue.id, { title: 'Morning Quiz', startsAt: h.at(date, '09:00'), endsAt: h.at(date, '11:00') })
+    );
+    await createEvent(
+      otherOrganizer.token,
+      eventData(venue.id, { title: 'Afternoon Hack', startsAt: h.at(date, '13:00'), endsAt: h.at(date, '17:00') })
+    );
+    await createEvent(
+      organizer.token,
+      eventData(venue.id, { title: 'Next day', startsAt: h.at('2030-04-03', '09:00'), endsAt: h.at('2030-04-03', '10:00') })
+    );
+
+    const res = await request(app).get('/api/venues/schedule').query({ date }).set(auth(organizer.token));
+    expect(res.status).toBe(200);
+    const lane = res.body.venues.find((l) => l.venue.id === venue.id);
+    expect(lane.rounds.map((r) => r.eventTitle)).toEqual(['Morning Quiz', 'Afternoon Hack']);
+    expect(res.body.venues.some((l) => l.venue.name === 'Lab 01')).toBe(true); // empty lanes are listed too
+  });
+
+  test('participant -> 403; bad date -> 400', async () => {
+    expect((await request(app).get('/api/venues/schedule').query({ date: '2030-04-02' }).set(auth(participant.token))).status).toBe(403);
+    expect((await request(app).get('/api/venues/schedule').query({ date: '02/04/2030' }).set(auth(organizer.token))).status).toBe(400);
+  });
+});

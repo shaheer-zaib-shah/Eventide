@@ -90,6 +90,10 @@ class EventRound {
     return { ...this.#venue };
   }
 
+  get resultsPublished() {
+    return this.#resultsPublished;
+  }
+
   get criteria() {
     return [...this.#criteria];
   }

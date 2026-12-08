@@ -1,5 +1,5 @@
-// Events and rounds (FR-EV-01, FR-EV-05, FR-EV-07). Venue booking rules are
-// delegated to VenueScheduler.
+// Events and rounds (FR-EV-01, FR-EV-05..07, FR-EV-10). Venue booking rules
+// are delegated to VenueScheduler.
 const Event = require('../models/events/Event');
 const TimeSlot = require('../models/events/TimeSlot');
 const { EventRound } = require('../models/events/EventRound');
@@ -7,6 +7,9 @@ const P = require('../models/users/permissions');
 const { NotFoundError, ForbiddenError, ValidationError, RuleViolationError } = require('../errors');
 
 const FIRST_ROUND_NAME = 'Main';
+// Fields that decide what a registration costs and looks like: fixed once published.
+const DRAFT_ONLY_FIELDS = ['type', 'minTeamSize', 'maxTeamSize', 'fee'];
+const MAX_TEAM_SIZE = 10;
 
 class EventService {
   #events;
@@ -19,6 +22,11 @@ class EventService {
 
   async browse(filters) {
     return this.#events.browse(filters);
+  }
+
+  // Organizer: own events in every status. Admin: everyone's.
+  async listManaged(user) {
+    return this.#events.listManaged(user.can(P.EVENT_MANAGE_ANY) ? null : user.getId());
   }
 
   // Drafts are visible only to their organizer and the Admin.
@@ -55,6 +63,91 @@ class EventService {
     return this.#events.findById(eventId);
   }
 
+  // FR-EV-06: edit details, limits or times of one's own event. Every round is
+  // re-checked for clashes and capacity. A round that filled the whole old
+  // window (e.g. the single "Main" round) moves with the event.
+  async updateEvent(user, eventId, changes) {
+    const event = await this.getManageable(user, eventId);
+
+    if (event.status !== Event.STATUS.DRAFT) {
+      const locked = DRAFT_ONLY_FIELDS.find((f) => changes[f] !== undefined);
+      if (locked) {
+        throw new RuleViolationError(`${locked} can only be changed while the event is a draft.`, { field: locked });
+      }
+    }
+
+    const limits = this.#mergedLimits(event, changes);
+    const window = new TimeSlot(changes.startsAt ?? event.window.start, changes.endsAt ?? event.window.end);
+    if (!window.isValid()) throw new ValidationError('endsAt: must be after the start time', { field: 'endsAt' });
+    if (changes.startsAt && window.start.getTime() !== event.window.start.getTime() && window.start <= new Date()) {
+      throw new ValidationError('startsAt: must be in the future', { field: 'startsAt' });
+    }
+
+    // Where each round will be after the change.
+    const moves = event.rounds.map((round) => ({
+      round,
+      slot: round.slot.equals(event.window) ? window : round.slot,
+    }));
+    for (const { round, slot } of moves) {
+      if (!window.contains(slot)) {
+        throw new ValidationError(
+          `Round "${round.name}" (${slot.describe()}) would fall outside the new event times. Move that round first.`,
+          { field: 'startsAt' }
+        );
+      }
+    }
+
+    const seats = Event.seatsNeeded(limits);
+    const seatsLabel = Event.describeSeats(limits);
+    const timesChanged = !window.equals(event.window);
+    if (timesChanged || seats !== event.seatsNeeded()) {
+      const ownRounds = event.rounds.map((r) => r.id);
+      for (const { round, slot } of moves) {
+        await this.#scheduler.assertCanBook({ venueId: round.venue.id, slot, seats, seatsLabel, ignoreRoundIds: ownRounds });
+      }
+    }
+
+    await this.#events.withTransaction(async (client) => {
+      await this.#events.update(
+        eventId,
+        {
+          ...changes,
+          minTeamSize: limits.type === 'team' ? limits.minTeamSize : null,
+          maxTeamSize: limits.type === 'team' ? limits.maxTeamSize : null,
+          startsAt: window.start,
+          endsAt: window.end,
+        },
+        client
+      );
+      for (const { round, slot } of moves) {
+        if (!slot.equals(round.slot)) {
+          await this.#events.updateRound(round.id, { startsAt: slot.start, endsAt: slot.end }, client);
+        }
+      }
+    });
+    // FR-EV-06 also asks to notify registered participants of a time or venue
+    // change; registrations arrive in Module 3 and notifications in Module 5.
+    return this.#events.findById(eventId);
+  }
+
+  // FR-EV-10: DRAFT -> PUBLISHED -> ONGOING -> COMPLETED, or CANCELLED.
+  async changeStatus(user, eventId, status) {
+    const event = await this.getById(eventId);
+    if (!this.#canManage(user, event)) throw new ForbiddenError('You can only change your own events.');
+    if (!event.canMoveTo(status)) {
+      throw new RuleViolationError(`A ${event.status} event cannot be changed to ${status}.`, { field: 'status' });
+    }
+    if (status === Event.STATUS.PUBLISHED && event.window.start <= new Date()) {
+      throw new RuleViolationError('This event has already started, so it can no longer be published.', { field: 'status' });
+    }
+    await this.#events.withTransaction(async (client) => {
+      await this.#events.setStatus(eventId, status, client);
+      // A cancelled event gives its venue slots back to other events.
+      if (status === Event.STATUS.CANCELLED) await this.#events.releaseRounds(eventId, client);
+    });
+    return this.#events.findById(eventId);
+  }
+
   // FR-EV-05: a round lies inside the event's window; its criteria weigh 100.
   async addRound(user, eventId, data) {
     const event = await this.getManageable(user, eventId);
@@ -75,6 +168,53 @@ class EventService {
     return this.#events.findById(eventId);
   }
 
+  // Move or rename a round; a new time or venue is re-checked (FR-EV-06).
+  async updateRound(user, eventId, roundId, changes) {
+    const event = await this.getManageable(user, eventId);
+    const round = this.#roundOf(event, roundId);
+    const slot = new TimeSlot(changes.startsAt ?? round.slot.start, changes.endsAt ?? round.slot.end);
+    if (!slot.isValid()) throw new ValidationError('endsAt: must be after the start time', { field: 'endsAt' });
+    this.#assertInsideWindow(event, slot);
+
+    const venueId = changes.venueId ?? round.venue.id;
+    if (venueId !== round.venue.id || !slot.equals(round.slot)) {
+      await this.#scheduler.assertCanBook({
+        venueId,
+        slot,
+        seats: event.seatsNeeded(),
+        seatsLabel: event.describeSeats(),
+        ignoreRoundIds: [round.id],
+      });
+    }
+    await this.#events.updateRound(roundId, { ...changes, startsAt: slot.start, endsAt: slot.end });
+    return this.#events.findById(eventId);
+  }
+
+  async deleteRound(user, eventId, roundId) {
+    const event = await this.getManageable(user, eventId);
+    this.#roundOf(event, roundId);
+    if (event.status !== Event.STATUS.DRAFT) {
+      throw new RuleViolationError('Rounds can only be removed while the event is a draft.');
+    }
+    if (event.rounds.length === 1) {
+      throw new RuleViolationError('An event needs at least one round.');
+    }
+    await this.#events.deleteRound(roundId);
+    return this.#events.findById(eventId);
+  }
+
+  // Replaces a round's scoring criteria; the weights must total 100 (FR-EV-05).
+  async setCriteria(user, eventId, roundId, criteria) {
+    const event = await this.getManageable(user, eventId);
+    const round = this.#roundOf(event, roundId);
+    if (round.resultsPublished) {
+      throw new RuleViolationError('Results of this round are published, so its criteria can no longer change.');
+    }
+    this.#assertWeights(criteria);
+    await this.#events.withTransaction((client) => this.#events.replaceCriteria(roundId, criteria, client));
+    return this.#events.findById(eventId);
+  }
+
   // The event, if `user` may change it (FR-EV-06): its organizer, or the Admin.
   async getManageable(user, eventId) {
     const event = await this.getById(eventId);
@@ -89,6 +229,38 @@ class EventService {
 
   #canManage(user, event) {
     return event.isOwnedBy(user) || user.can(P.EVENT_MANAGE_ANY);
+  }
+
+  #roundOf(event, roundId) {
+    const round = event.rounds.find((r) => r.id === roundId);
+    if (!round) throw new NotFoundError('Round not found.');
+    return round;
+  }
+
+  // Type and team sizes after a partial update, checked as a whole (FR-EV-02).
+  #mergedLimits(event, changes) {
+    const current = event.toPublicJSON();
+    const type = changes.type ?? current.type;
+    const limits = {
+      type,
+      maxEntries: changes.maxEntries ?? current.maxEntries,
+      minTeamSize: changes.minTeamSize !== undefined ? changes.minTeamSize : current.minTeamSize,
+      maxTeamSize: changes.maxTeamSize !== undefined ? changes.maxTeamSize : current.maxTeamSize,
+    };
+    if (type === 'team') {
+      for (const field of ['minTeamSize', 'maxTeamSize']) {
+        if (limits[field] === null || limits[field] === undefined) throw new ValidationError(`${field}: is required for team events`, { field });
+      }
+      if (limits.minTeamSize > limits.maxTeamSize || limits.maxTeamSize > MAX_TEAM_SIZE) {
+        throw new ValidationError('maxTeamSize: must be at least the minimum team size and at most 10', {
+          field: 'maxTeamSize',
+        });
+      }
+    } else {
+      limits.minTeamSize = null;
+      limits.maxTeamSize = null;
+    }
+    return limits;
   }
 
   #assertInsideWindow(event, slot) {
