@@ -161,6 +161,22 @@ describe('layout and guards', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(tokenStore.get()).toBeNull();
+    expect(screen.queryByText(/session has expired/)).not.toBeInTheDocument(); // a normal logout is not an expiry
+  });
+
+  test('token expires mid-session -> login page with the expiry message (FR-UM-09)', async () => {
+    loggedInAs(PARTICIPANT, {
+      'PATCH /users/me': () => [401, { error: { code: 'AUTH_FAILED', message: 'Your session has expired. Please log in again.', details: { reason: 'TOKEN_EXPIRED' } } }],
+    });
+    renderAt('/profile');
+    const phone = await screen.findByLabelText('Phone');
+    await userEvent.clear(phone);
+    await userEvent.type(phone, '0312-7654321');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Your session has expired. Please log in again.');
+    expect(tokenStore.get()).toBeNull();
   });
 
   test('a menu page not built yet shows not-found inside the app frame', async () => {
