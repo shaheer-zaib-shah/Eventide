@@ -486,3 +486,7 @@ Your decisions from the chat, built:
   - The Send cool-down called `Date.now()` during render, which lint flags as impure. It is now a timer in an effect.
 - **Databases:** test and dev re-created with the new schema.
 - **Results:** server 350/350 passed (lint clean), client 92/92 passed (lint clean).
+
+## 2026-12-09 — Module 6 merged into `main`
+
+- `feature/module-6-chat` merged with `--no-ff` and pushed. On `main` (same tree as the tested branch): client 92/92, chat server tests 36/36.
