@@ -571,3 +571,41 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 .money-row small { font-size: 11px; color: var(--hint); text-transform: uppercase; letter-spacing: 0.06em; }
 .money-row strong { font-size: 15px; font-weight: 800; }
 .money-row .prize { color: var(--amber); }
+
+/* ---- browse: trending banner and category tiles ---- */
+.section-title { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+.fieldset legend.section-title { margin-bottom: 12px; font-size: 20px; color: var(--text); }
+.trending { display: flex; flex-direction: column; gap: 14px; }
+.trending-slide { position: relative; border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow); }
+.trending-slide .event-art { border-radius: var(--radius-xl); }
+.trending-info { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 620px; }
+.trending-info h3 { font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
+.trending-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: rgba(255, 255, 255, 0.88); }
+.trending-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.trending-slide .event-art-kind { position: absolute; top: 24px; left: 28px; padding: 5px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.host-light { color: rgba(255, 255, 255, 0.8); font-size: 13px; }
+.host-light strong { color: #fff; }
+.trending-next { position: absolute; right: 18px; bottom: 18px; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.35); color: #fff; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.trending-next:hover { background: rgba(0, 0, 0, 0.55); }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.25); cursor: pointer; transition: width 0.2s, background 0.2s; }
+.dot.is-current { width: 26px; background: var(--accent); }
+.browse-search { max-width: 520px; }
+.input-icon { position: relative; display: flex; align-items: center; }
+.input-icon svg { position: absolute; left: 15px; color: var(--hint); pointer-events: none; }
+.input-icon .input { padding-left: 44px; border-radius: 999px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+.tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 128px; padding: 16px; border-radius: var(--radius-lg); border: 1px solid var(--glass-border); background: linear-gradient(150deg, color-mix(in srgb, var(--tile-from) 26%, transparent), color-mix(in srgb, var(--tile-to) 18%, transparent)), var(--glass); color: var(--text); font: inherit; text-align: left; cursor: pointer; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s; }
+.tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tile-from) 60%, transparent); }
+.tile[aria-pressed='true'] { border-color: var(--tile-from); box-shadow: 0 0 0 1px var(--tile-from), 0 12px 30px color-mix(in srgb, var(--tile-from) 35%, transparent); }
+.tile-icon { width: 42px; height: 42px; margin-bottom: auto; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: linear-gradient(135deg, var(--tile-from), var(--tile-to)); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--tile-from) 40%, transparent); }
+.tile-label { font-size: 16px; font-weight: 800; }
+.tile-hint { font-size: 12px; color: var(--muted); }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.count-note { font-size: 14px; color: var(--muted); }
+.empty-box { border: 1px dashed var(--glass-border-strong); border-radius: var(--radius-lg); }
+@media (max-width: 640px) {
+  .trending-info h3 { font-size: 24px; }
+  .event-art-hero { min-height: 340px; padding: 20px; }
+  .event-art-hero .event-art-icon { display: none; }
+}
