@@ -1,28 +1,28 @@
 // Frame for pages anyone may open without logging in (browse events, event
-// details): logo plus log-in and sign-up links instead of the role menu.
+// details): logo, event search, and log-in / sign-up instead of the role menu.
 import { Link } from 'react-router';
 import { Logo } from './ui';
+import { TopSearch } from './AppLayout';
 
 export function PublicLayout({ children }) {
   return (
-    <div className="app">
-      <header className="topbar">
+    <div className="public">
+      <header className="topbar glass">
         <Link to="/events" className="brand-link">
-          <Logo />
+          <Logo size={36} />
           <span className="wordmark">Eventide</span>
         </Link>
+        <TopSearch />
         <div className="topbar-user">
-          <Link to="/login" className="btn-logout" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
+          <Link to="/login" className="btn btn-plain btn-small">
             Log in
           </Link>
-          <Link to="/signup" className="btn btn-amber btn-small">
+          <Link to="/signup" className="btn btn-primary btn-small">
             Sign up
           </Link>
         </div>
       </header>
-      <main className="content" style={{ maxWidth: 1180, width: '100%', margin: '0 auto' }}>
-        {children}
-      </main>
+      <main className="content">{children}</main>
     </div>
   );
 }
