@@ -3,10 +3,11 @@
 // its own and simply stays out of the way if its data cannot be loaded.
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { eventsApi, registrationsApi } from '../api/eventsApi';
+import { eventsApi, judgingApi, registrationsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
 import { ChatsPanel } from '../components/ChatsPanel';
 import { EventArt, EventCard } from '../components/EventCard';
+import { StatusBadge } from '../components/eventUi';
 import { Icon, iconForPath } from '../components/icons';
 import { formatDay, formatTime, isActiveRegistration, REGISTRATION_STATUS, timeLeft } from '../lib/eventFormat';
 
@@ -148,6 +149,123 @@ function ParticipantBoard() {
   );
 }
 
+// Organizer (and admin): their events by status, with links to manage them.
+function OrganizerBoard() {
+  const mine = useApi(() => eventsApi.mine());
+  const events = mine.data?.events ?? [];
+  const count = (status) => events.filter((e) => e.status === status).length;
+  const active = events
+    .filter((e) => e.status === 'draft' || e.status === 'published' || e.status === 'ongoing')
+    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+
+  if (!mine.data) return null;
+  return (
+    <>
+      <dl className="stats">
+        <StatTile label="Your events" value={events.length} icon="star" />
+        <StatTile label="Open for entries" value={count('published')} icon="ticket" tone="lime" />
+        <StatTile label="Happening now" value={count('ongoing')} icon="activity" tone="pink" />
+        <StatTile label="Drafts" value={count('draft')} icon="grid" tone="amber" />
+      </dl>
+      <section aria-labelledby="org-events-title" className="dash-section">
+        <div className="list-head">
+          <h2 id="org-events-title" className="section-title">
+            Events to look after
+          </h2>
+          <Link to="/organizer/events" className="link-quiet">
+            All events
+          </Link>
+        </div>
+        {active.length === 0 && (
+          <div className="empty empty-box">Nothing running yet. Create an event and publish it when it is ready.</div>
+        )}
+        <ul className="mini-events">
+          {active.slice(0, 6).map((e) => (
+            <li key={e.id}>
+              <Link to={`/organizer/events/${e.id}`} className="mini-event" aria-label={`Manage ${e.title}`}>
+                <EventArt event={e} size="thumb" />
+                <span className="mini-event-text">
+                  <strong>{e.title}</strong>
+                  <span>
+                    {formatDay(e.startsAt)} · {formatTime(e.startsAt)}
+                  </span>
+                </span>
+                <StatusBadge status={e.status} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+// Judge: the rounds they are assigned to score, soonest first.
+function JudgeBoard() {
+  const rounds = useApi(() => judgingApi.myRounds());
+  const list = [...(rounds.data?.rounds ?? [])].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  if (!rounds.data) return null;
+  return (
+    <>
+      <dl className="stats">
+        <StatTile label="Rounds assigned" value={list.length} icon="gavel" />
+        <StatTile label="Events" value={new Set(list.map((r) => r.event.id)).size} icon="star" tone="cyan" />
+      </dl>
+      <section aria-labelledby="judge-rounds-title" className="dash-section">
+        <div className="list-head">
+          <h2 id="judge-rounds-title" className="section-title">
+            Rounds to score
+          </h2>
+          <Link to="/judge/scoring" className="link-quiet">
+            Open scoring
+          </Link>
+        </div>
+        {list.length === 0 && <div className="empty empty-box">No rounds assigned yet. The organizer adds you to a round.</div>}
+        <ul className="mini-events">
+          {list.slice(0, 6).map((r) => (
+            <li key={r.id}>
+              <Link to="/judge/scoring" className="mini-event">
+                <EventArt event={r.event} size="thumb" />
+                <span className="mini-event-text">
+                  <strong>{r.event.title}</strong>
+                  <span>
+                    {r.name} · {formatDay(r.startsAt)}, {formatTime(r.startsAt)}
+                  </span>
+                </span>
+                <Icon name="chevronRight" size={18} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+// Admin and sponsor: what is open on Eventide right now.
+function OpenEventsBoard({ title }) {
+  const open = useApi(() => eventsApi.browse({ pageSize: 6 }));
+  const events = open.data?.events ?? [];
+  if (!open.data || events.length === 0) return null;
+  return (
+    <section aria-labelledby="open-events-title" className="dash-section">
+      <div className="list-head">
+        <h2 id="open-events-title" className="section-title">
+          {title}
+        </h2>
+        <Link to="/events" className="link-quiet">
+          Browse all
+        </Link>
+      </div>
+      <div className="event-grid">
+        {events.slice(0, 3).map((e) => (
+          <EventCard key={e.id} event={e} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function HomePage() {
   const { user, dashboard } = useAuth();
   const menu = dashboard?.menu ?? [];
@@ -166,6 +284,10 @@ export function HomePage() {
         </div>
 
         {user.role === 'participant' && <ParticipantBoard />}
+        {user.role === 'organizer' && <OrganizerBoard />}
+        {user.role === 'judge' && <JudgeBoard />}
+        {user.role === 'admin' && <OpenEventsBoard title="Live on Eventide" />}
+        {user.role === 'sponsor' && <OpenEventsBoard title="Events you can back" />}
 
         <Shortcuts menu={menu} />
       </div>
