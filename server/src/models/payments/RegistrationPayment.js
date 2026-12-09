@@ -24,8 +24,27 @@ class RegistrationPayment extends Payment {
     return this.#registration.id;
   }
 
+  get eventId() {
+    return this.#registration.eventId;
+  }
+
   reviewerId() {
     return this.#registration.organizerId;
+  }
+
+  async lockItem({ registrationRepository }, client) {
+    await registrationRepository.lock(this.#registration.id, client);
+  }
+
+  // FR-LIVE-03: what the payer and their team are told after a review.
+  async announceReview(notify, outcome) {
+    const title = this.#registration.eventTitle ?? 'your event';
+    const notes = {
+      rejected: { kind: 'payment_rejected', title: 'Payment rejected', body: `Your payment for ${title} was rejected: ${this.rejectionReason ?? 'see Payments for the reason'}.`, link: '/payments' },
+      refund_due: { kind: 'payment_verified', title: 'Payment verified, refund due', body: `The registration for ${title} was cancelled, so this payment will be refunded.`, link: '/payments' },
+      confirmed: { kind: 'payment_verified', title: 'Payment verified', body: `Your registration for ${title} is confirmed. The event chat is open.`, link: '/participant/registrations' },
+    };
+    return notify.notifyRegistration(this.#registration.id, notes[outcome]);
   }
 
   // The registration was cancelled or expired while the payment waited: the
