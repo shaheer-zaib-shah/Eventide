@@ -51,6 +51,19 @@ const CONSTRAINT_MESSAGES = new Map([
   ['payment_receipts_type', 'The receipt must be a JPG, PNG or PDF file.'],
   ['payment_receipts_size', 'The receipt must be at most 2 MB.'],
   ['payment_receipts_key', 'This screenshot is already stored for another payment.'],
+  // Module 5 — judging
+  ['judge_assignments_key', 'This judge is already assigned to the round.'],
+  ['judge_assignments_is_judge', 'Only Judge accounts can be assigned to a round.'],
+  ['score_sheets_key', 'This judge already has a score sheet for this entry.'],
+  ['score_sheets_confirmed_entry', 'Only confirmed entries of this event can be scored.'],
+  ['scores_marks_min', 'Marks cannot be negative.'],
+  ['scores_within_max', 'Marks must be between 0 and the criterion maximum.'],
+  ['scores_criterion_in_round', 'That criterion belongs to another round.'],
+  ['scores_round_published', 'Results of this round are published; scores are locked.'],
+  ['scores_criterion_id_fkey', 'Judges have already scored this round, so its criteria can no longer change.'],
+  ['score_sheets_assignment_id_fkey', 'This judge has already scored entries and cannot be removed.'],
+  ['event_rounds_results_locked', 'Published results cannot be withdrawn.'],
+  ['event_winners_place_range', 'Winners take places 1 to 3.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".

@@ -78,6 +78,11 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
             Pay now
           </Link>
         )}
+        {r.status === 'confirmed' && (r.event.status === 'ongoing' || r.event.status === 'completed') && (
+          <Link to={`/participant/registrations/${r.id}/results`} className="btn btn-primary btn-small" aria-label={`Results for ${r.event.title}`}>
+            Results
+          </Link>
+        )}
         <Link to={`/events/${r.event.id}`} className="btn btn-outline btn-small" aria-label={`View event ${r.event.title}`}>
           View event
         </Link>

@@ -3,13 +3,14 @@
 // organizer and the Admin (the server decides).
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { eventsApi } from '../api/eventsApi';
+import { eventsApi, judgingApi } from '../api/eventsApi';
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { BackLink, CategoryTag, PlacesMeter, StatusBadge } from '../components/eventUi';
 import { ErrorAlert } from '../components/ui';
 import { RegisterPanel } from '../components/RegisterPanel';
 import { entryText, formatDay, formatRange, formatTime, money, registrationText } from '../lib/eventFormat';
+import { PLACE_LABEL, score } from '../lib/judgingFormat';
 
 function RoundItem({ round, startOpen }) {
   const [open, setOpen] = useState(startOpen);
@@ -86,6 +87,27 @@ function TakePart({ event, user }) {
   );
 }
 
+// FR-JDG-05: once the final round is published, its top three are shown here.
+function Winners({ eventId }) {
+  const { data } = useApi(() => judgingApi.winners(eventId), eventId);
+  const winners = data?.winners ?? [];
+  if (!winners.length) return null;
+  return (
+    <section className="panel" aria-labelledby="winners-h">
+      <h2 id="winners-h">Winners</h2>
+      <div className="podium">
+        {winners.map((w) => (
+          <div key={w.registrationId} className={`podium-card${w.place === 1 ? ' podium-first' : ''}`}>
+            <span className="podium-place">{PLACE_LABEL[w.place]}</span>
+            <span className="podium-name">{w.name}</span>
+            <span className="cell-sub">{score(w.score)} / 10</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function EventDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -126,6 +148,7 @@ export function EventDetailsPage() {
 
       <div className="columns">
         <div className="main-col">
+          {event.rounds.some((r) => r.resultsPublished) && <Winners eventId={event.id} />}
           <section className="panel" aria-labelledby="facts-h">
             <h2 id="facts-h">At a glance</h2>
             <dl className="facts-grid">

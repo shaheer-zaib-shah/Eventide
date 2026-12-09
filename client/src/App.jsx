@@ -28,6 +28,10 @@ import { EventRegistrationsPage } from './pages/EventRegistrationsPage';
 import { PayPage } from './pages/PayPage';
 import { MyPaymentsPage } from './pages/MyPaymentsPage';
 import { VerifyPaymentsPage } from './pages/VerifyPaymentsPage';
+import { JudgesPage } from './pages/JudgesPage';
+import { ScoreTeamsPage } from './pages/ScoreTeamsPage';
+import { LeaderboardsPage } from './pages/LeaderboardsPage';
+import { ResultsPage } from './pages/ResultsPage';
 
 function page(element) {
   return <ErrorBoundary>{element}</ErrorBoundary>;
@@ -119,6 +123,10 @@ export function App() {
         <Route path="/payments/registrations/:id" element={only(['participant'], <PayPage />)} />
         <Route path="/organizer/payments" element={only(ORGANIZERS, <VerifyPaymentsPage />)} />
         <Route path="/admin/payments" element={only(['admin'], <VerifyPaymentsPage />)} />
+        <Route path="/organizer/judges" element={only(ORGANIZERS, <JudgesPage />)} />
+        <Route path="/judge/scoring" element={only(['judge'], <ScoreTeamsPage />)} />
+        <Route path="/leaderboards" element={page(<LeaderboardsPage />)} />
+        <Route path="/participant/registrations/:id/results" element={only(['participant'], <ResultsPage />)} />
       </Route>
 
       <Route path="*" element={<CatchAll />} />

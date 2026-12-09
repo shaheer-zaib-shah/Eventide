@@ -57,23 +57,25 @@ Build order for Assignment 4, derived from the approved proposal, SRS v1.0 and S
 - **UI:** S5 payment + history, organizer/admin "Verify payments".
 - **Tests:** client amount ignored; reused reference → 409; 5 MB / .exe → 400; other organizer verifies → 403; verify → CONFIRMED; pay again → 409; expired hold → 422; polymorphism unit tests; UI upload errors.
 
-## Module 5 — Live Updates & Notifications (FR-LIVE-02..04)
-- **Database:** `notifications`.
-- **Backend:** `LiveUpdateHub` (`Map<channel, Set<Response>>`), `GET /api/live` SSE with short-lived token, heartbeat, channel authorization; `NotificationService`; notifications for schedule changes, payment verified/rejected, registration confirmed/expired; live seats-left and status.
-- **UI:** `liveClient` (reconnect, polling every 15 s after 3 failures, "live updates paused" hint), notification bell with unread count, LIVE markers on seats and statuses.
-- **Tests:** subscriber receives a published event; unauthorized channel refused; register → seats pushed; verify → payer notified; mark as read; UI polling fallback.
+> **Order changed (2026-12-09):** Modules 5–7 follow the SRS numbering (M5 Judge & Evaluation, M6 Event Chat, M7 Live Updates & Notifications), so live updates are built last and wired into payments, registrations, results and chat at once.
 
-## Module 6 — Judge & Evaluation (FR-JDG-01..06, FR-LIVE-01, BR-08..10)
-- **Database:** `judge_assignments`, `scores`, `trg_score_within_max`, `v_round_leaderboard`, `sp_publish_round_results`.
-- **Backend:** `Score`, `ScoringService`; assign judges; judges see only assigned rounds and confirmed registrations; score upsert, weighted total, average, ranks with ties (1, 1, 3); publish locks scores, records 1st–3rd winners, notifies; participant breakdown after publish; live leaderboard.
+## Module 5 — Judge & Evaluation (FR-JDG-01..06, FR-LIVE-01, BR-08..10)
+- **Database:** `judge_assignments`, `scores`, `trg_score_within_max`, `v_round_leaderboard`, `event_winners` (publishing runs in one service transaction instead of a stored procedure).
+- **Backend:** `Score`, `ScoringService`; assign judges; judges see only assigned rounds and confirmed registrations; score upsert, weighted total, average, ranks with ties (1, 1, 3); publish locks scores, records 1st–3rd winners, notifies; participant breakdown after publish; leaderboard refreshes every 15 s until Module 7 makes it live.
 - **UI:** judge assignment (organizer), S7 judge scoring, S8 live leaderboard, results on the event page.
-- **Tests:** unassigned judge → 403; marks above max → 400; edit after publish → 422; 8.0 + 9.0 → 8.50; tie ranks; leaderboard pushed live; breakdown before publish → 403; UI marks validation.
+- **Tests:** unassigned judge → 403; marks above max → 400; edit after publish → 422; 8.0 + 9.0 → 8.50; tie ranks; breakdown before publish → 403; UI marks validation.
 
-## Module 7 — Event Chat (FR-CHAT-01..10, BR-11, BR-12)
+## Module 6 — Event Chat (FR-CHAT-01..10, BR-11, BR-12)
 - **Database:** `chat_messages` (soft delete, length check, `idx_chat_event`).
-- **Backend:** `ChatMessage`, `ChatService`: membership via `canJoinChat()`, latest 50 + paging, send 1–1000 chars, 5 msgs / 10 s, soft delete and moderation, read-only after the event; live delivery on `chat:{eventId}`, unread counts.
+- **Backend:** `ChatMessage`, `ChatService`: membership via `canJoinChat()`, latest 50 + paging, send 1–1000 chars, 5 msgs / 10 s, soft delete and moderation, read-only after the event; unread counts; polling until Module 7 delivers messages live on `chat:{eventId}`.
 - **UI:** S6 event chat (chat list with unread counts, messages with role/team badges, members, moderation).
 - **Tests:** pending participant → 403; empty / 1001 chars → 400; 6th message in 10 s → 429; completed event → 422; delete other's → 403; organizer delete → "Message removed"; `<script>` shown as text; paging.
+
+## Module 7 — Live Updates & Notifications (FR-LIVE-01..04)
+- **Database:** `notifications`.
+- **Backend:** `LiveUpdateHub` (`Map<channel, Set<Response>>`), `GET /api/live` SSE with short-lived token, heartbeat, channel authorization; `NotificationService`; notifications for schedule changes, payment verified/rejected, registration confirmed/expired; live seats-left and status; live leaderboard (from Module 5) and live chat (from Module 6).
+- **UI:** `liveClient` (reconnect, polling every 15 s after 3 failures, "live updates paused" hint), notification bell with unread count, LIVE markers on seats and statuses.
+- **Tests:** subscriber receives a published event; unauthorized channel refused; register → seats pushed; verify → payer notified; mark as read; UI polling fallback.
 
 **Milestone — core complete:** sign up → register → pay → verified → chat → scored → results, all live. Tag `v0.5`.
 
