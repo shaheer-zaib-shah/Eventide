@@ -1,5 +1,5 @@
 // A stage of an event (FR-EV-05). A round books one venue for one TimeSlot and
-// has the scoring criteria judges use in Module 6.
+// has the scoring criteria judges use in Module 5.
 const TimeSlot = require('./TimeSlot');
 
 const WEIGHT_TOTAL = 100;
@@ -19,6 +19,18 @@ class Criterion {
 
   static fromRow(row) {
     return new Criterion({ id: row.criterion_id, name: row.name, maxMarks: row.max_marks, weight: row.weight });
+  }
+
+  get id() {
+    return this.#id;
+  }
+
+  get name() {
+    return this.#name;
+  }
+
+  get maxMarks() {
+    return this.#maxMarks;
   }
 
   get weight() {
@@ -80,6 +92,10 @@ class EventRound {
 
   get name() {
     return this.#name;
+  }
+
+  get order() {
+    return this.#order;
   }
 
   get slot() {

@@ -4,7 +4,7 @@ const Event = require('../models/events/Event');
 const TimeSlot = require('../models/events/TimeSlot');
 const { EventRound } = require('../models/events/EventRound');
 const P = require('../models/users/permissions');
-const { NotFoundError, ForbiddenError, ValidationError, RuleViolationError } = require('../errors');
+const { NotFoundError, ForbiddenError, ValidationError, RuleViolationError, ConflictError } = require('../errors');
 
 const FIRST_ROUND_NAME = 'Main';
 // Fields that decide what a registration costs and looks like: fixed once published.
@@ -232,6 +232,9 @@ class EventService {
     const round = this.#roundOf(event, roundId);
     if (round.resultsPublished) {
       throw new RuleViolationError('Results of this round are published, so its criteria can no longer change.');
+    }
+    if (await this.#events.roundHasScores(round.id)) {
+      throw new ConflictError('Judges have already scored this round, so its criteria can no longer change.');
     }
     this.#assertWeights(criteria);
     await this.#events.withTransaction((client) => this.#events.replaceCriteria(roundId, criteria, client));
