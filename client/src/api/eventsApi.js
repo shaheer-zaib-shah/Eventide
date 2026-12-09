@@ -87,3 +87,15 @@ export const notificationsApi = {
   markRead: (id) => api.post(`/notifications/${id}/read`),
   markAllRead: () => api.post('/notifications/read-all'),
 };
+
+// Module 8: sponsorship (FR-SPN-01..04).
+export const sponsorshipsApi = {
+  packages: (eventId) => api.get(`/sponsorship-packages${query({ eventId })}`),
+  updatePackage: (id, changes) => api.patch(`/sponsorship-packages/${id}`, changes),
+  choose: (data) => api.post('/sponsorships', data),
+  mine: () => api.get('/sponsorships/mine'),
+  list: (params = {}) => api.get(`/sponsorships${query(params)}`),
+  cancel: (id) => api.post(`/sponsorships/${id}/cancel`),
+  quote: (id) => api.get(`/sponsorships/${id}/payment`),
+  setDeliverable: (id, status) => api.patch(`/deliverables/${id}`, { status }),
+};

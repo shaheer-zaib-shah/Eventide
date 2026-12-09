@@ -1,5 +1,6 @@
 // Builds the right Payment subclass from a stored row (payment_type selects it).
 const RegistrationPayment = require('./RegistrationPayment');
+const SponsorshipPayment = require('./SponsorshipPayment');
 
 class PaymentFactory {
   static fromRow(row) {
@@ -30,8 +31,20 @@ class PaymentFactory {
             organizerId: row.organizer_id,
           },
         });
+      case 'sponsorship':
+        return new SponsorshipPayment({
+          ...common,
+          sponsorship: {
+            id: row.sponsorship_id,
+            status: row.sponsorship_status,
+            packageName: row.package_name,
+            eventId: row.event_id,
+            eventTitle: row.event_title,
+            organizerId: row.organizer_id,
+          },
+        });
       default:
-        // Sponsorship and accommodation payments arrive with their modules.
+        // Accommodation payments arrive with Module 9.
         throw new Error(`Unknown payment type "${row.payment_type}"`);
     }
   }

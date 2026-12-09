@@ -426,3 +426,23 @@ input.visually-hidden:focus-visible + * , .drop:focus-within { outline: 3px soli
 .live-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--success); vertical-align: middle; }
 .live-badge::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
 .live-paused { margin-bottom: 16px; }
+
+/* ---- Module 8: sponsorship ---------------------------------------------------- */
+.package-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.package-card { display: flex; flex-direction: column; gap: 10px; }
+.package-picked { outline: 2px solid var(--indigo, #3b47a8); }
+.package-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.package-head h2 { margin: 0; font-size: 19px; }
+.package-slots { font-size: 13px; font-weight: 600; color: #1f6b3a; }
+.package-sold { color: #a3261a; }
+.package-price { font-size: 22px; }
+.package-benefits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; flex: 1; }
+.contract { display: flex; flex-direction: column; gap: 12px; max-width: 680px; }
+.contract-terms { max-height: 140px; overflow: auto; padding: 12px; border-radius: 8px; background: #f6f5f1; font-size: 14px; line-height: 1.5; }
+.deliverable-list { margin: 0; padding: 0; list-style: none; }
+.deliverable-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eeebe4; }
+.deliverable-status { font-weight: 600; font-size: 14px; }
+.deliverable-pending { color: #5e5f70; }
+.deliverable-in_progress { color: #6a3e10; }
+.deliverable-delivered { color: #1f6b3a; }
+.select-small { height: 36px; }
