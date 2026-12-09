@@ -452,3 +452,7 @@ Your decisions from the chat, built:
 - **Tests** (beside their files): `ScoreSheet.test.js`, `Leaderboard.test.js`, `ScoringService.test.js` (fakes), `judgingRoutes.test.js`, `050_judging.test.js`; client `JudgesPage`, `ScoreTeamsPage`, `LeaderboardsPage`, `ResultsPage`, `judgingFormat` tests. Rows T5-01..T5-15 in `docs/TEST_TABLE.md`.
 - **Databases:** test and dev re-created with the new schema.
 - **Results:** server 314/314 passed (lint clean), client 82/82 passed (lint clean).
+
+## 2026-12-09 — Module 5 merged into `main`
+
+- `feature/module-5-judging` merged with `--no-ff` and pushed. On `main` (same tree as the tested branch): client 82/82; Module 5 server tests 68/68 on a rerun. The first run on `main` had one judging route test time out while Neon was slow (the whole file took 222 s); the rerun passed 6/6 with no change.
