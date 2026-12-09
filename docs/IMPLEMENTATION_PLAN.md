@@ -107,5 +107,5 @@ The SRS was written as "the NASCON Event Management System" and ties every event
 
 - No convention name or dates exist anywhere. `app_settings` keeps only platform-wide rules (seat-hold hours).
 - FR-EV-02 (Module 2): an event's own start/end times are validated (end after start, not in the past when published); there is no outer convention window.
-- FR-ACC-01 (Module 9): check-in/check-out must fall within the dates of the events the participant is confirmed in (proposed; confirm when Module 9 starts).
+- FR-ACC-01 (Module 9, decided 2026-12-10): check-in no earlier than the day before the first event the participant is confirmed in; check-out by 12:00 noon the day after the last; the stay is counted in nights. The Admin runs the hostel (rooms, prices, payments, manual allocation); organizers check in and out the guests of their own events.
 - No NASCON or Bahria University branding in the app.

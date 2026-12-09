@@ -55,6 +55,11 @@ class NotificationService {
     return this.notifyUsers(await this.#safe(() => this.#notifications.confirmedParticipants(eventId)), note);
   }
 
+  // FR-ACC-03: the Admins run the hostel, so they hear about wait-listed requests.
+  async notifyAdmins(note) {
+    return this.notifyUsers(await this.#safe(() => this.#notifications.activeAdmins()), note);
+  }
+
   async confirmedParticipants(eventId) {
     return this.#safe(() => this.#notifications.confirmedParticipants(eventId));
   }

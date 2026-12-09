@@ -99,3 +99,26 @@ export const sponsorshipsApi = {
   quote: (id) => api.get(`/sponsorships/${id}/payment`),
   setDeliverable: (id, status) => api.patch(`/deliverables/${id}`, { status }),
 };
+
+// Module 9: hostel accommodation (FR-ACC-01..05).
+export const accommodationApi = {
+  overview: () => api.get('/accommodation'),
+  request: (data) => api.post('/accommodation/requests', data),
+  cancel: (id) => api.post(`/accommodation/requests/${id}/cancel`),
+  quote: (id) => api.get(`/accommodation/requests/${id}/payment`),
+  list: (params = {}) => api.get(`/accommodation/requests${query(params)}`),
+  allocate: (id, roomId) => api.post(`/accommodation/requests/${id}/allocate`, { roomId }),
+  checkIn: (id) => api.post(`/accommodation/requests/${id}/check-in`),
+  checkOut: (id) => api.post(`/accommodation/requests/${id}/check-out`),
+  rooms: () => api.get('/rooms'),
+  addRoom: (data) => api.post('/rooms', data),
+  updateRoom: (id, changes) => api.patch(`/rooms/${id}`, changes),
+  hostel: () => api.get('/hostel'),
+  updateHostel: (changes) => api.put('/hostel', changes),
+};
+
+// Module 9: reports (FR-RPT-01..05).
+export const reportsApi = {
+  get: (type, params = {}) => api.get(`/reports/${type}${query(params)}`),
+  exportCsv: (type, params = {}) => apiDownload(`/reports/${type}${query({ ...params, format: 'csv' })}`),
+};

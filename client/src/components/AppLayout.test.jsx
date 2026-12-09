@@ -97,9 +97,9 @@ describe('layout and guards', () => {
     expect(tokenStore.get()).toBeNull();
   });
 
-  test('a menu page not built yet shows not-found inside the app frame', async () => {
+  test('an unknown page shows not-found inside the app frame', async () => {
     loggedInAs(PARTICIPANT);
-    renderAt('/participant/accommodation'); // Module 9
+    renderAt('/participant/no-such-page');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });

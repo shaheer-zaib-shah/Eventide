@@ -86,7 +86,11 @@ function Row({ payment: p, onDone }) {
       (x) =>
         x.status !== 'verified'
           ? `Payment from ${p.payer.name} recorded, but the ${p.type} was cancelled meanwhile: refund it.`
-          : p.type === 'sponsorship'
+          : p.type === 'accommodation'
+            ? x.accommodation?.status === 'allocated'
+              ? `Payment from ${p.payer.name} verified. They are placed in room ${x.accommodation.roomName}.`
+              : `Payment from ${p.payer.name} verified, but no room fits every night: they are wait-listed. Place them in Hostel.`
+            : p.type === 'sponsorship'
             ? `Payment from ${p.payer.name} verified. Their ${item.entry} of ${item.title} is now active.`
             : `Payment from ${p.payer.name} verified. ${item.entry.startsWith('Team') ? 'Their team is' : 'They are'} now confirmed for ${item.title}.`
     );
