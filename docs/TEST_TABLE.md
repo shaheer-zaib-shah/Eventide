@@ -258,3 +258,23 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T7-12 | FR-LIVE-04 UI | 3 failures, then a reconnect | "Live updates paused." shown, then removed | as expected | Pass | `components/NotificationBell.test.jsx` |
 | T7-13 | UI: bell | Unread count; panel; mark all read; open a notification; empty | As specified | as expected | Pass | `components/NotificationBell.test.jsx` |
 | T7-14 | DB rules | Blank title; unknown kind; link outside the app | Refused by `notifications_title_not_blank`, the enum, `notifications_link_internal` | as expected | Pass | `database/schema/070_notifications.test.js` |
+
+## Module 8 — Sponsorship (run 2026-12-10: server 425/425 after one Neon-timeout rerun, client 118/118 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T8-01 | FR-SPN-01 | List packages for an event; no login | Title, Gold, Silver, Bronze, Media Partner with price, benefits, slots left; 401 | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `080_sponsorship.test.js` |
+| T8-02 | FR-SPN-01 | Admin edits Gold price; organizer tries; repeated benefit; empty body | New price shown; 403; 400 on `benefits`; 400 | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `SponsorshipPackage.test.js` |
+| T8-03 | FR-SPN-02, UC-15 2b | Choose without ticking the terms | 400 on `acceptTerms`; nothing saved | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `SponsorshipService.test.js`, `SponsorPackagesPage.test.jsx` |
+| T8-04 | FR-SPN-02, UC-15 2a | Title (1 slot) already sold for the event | 409 "Package sold out"; another event still has it | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `080_sponsorship.test.js` |
+| T8-05 | FR-SPN-02 | Two sponsors race for the last Title slot | Exactly one 201, one 409 | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-06 | FR-SPN-02 | Accept the contract | PENDING_PAYMENT, acceptance time recorded; a second one for the same event 409; withdraw, then choose again | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-07 | FR-SPN-02 | Draft event; participant; free Media Partner | 404; 403; ACTIVE at once with its deliverables | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-08 | FR-SPN-03, UC-06/07 | Sponsor pays; another organizer verifies; event organizer verifies | Amount = accepted price; 404; ACTIVE with one pending deliverable per benefit; sponsor notified; paying again 409 | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `SponsorshipPayment.test.js` |
+| T8-09 | FR-PAY-03 | Organizer rejects with a reason | Sponsor notified with the reason; can pay again | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-10 | Security | Another sponsor pays for / opens someone's sponsorship; both item IDs in one payment | 404; 404; 400 | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-11 | FR-SPN-04 | Organizer marks a deliverable Delivered | Sponsor sees it and the progress (1 of 3); live push; notification; other organizer 404; sponsor 403; bad status 400 | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `SponsorshipService.test.js`, `OrganizerSponsorsPage.test.jsx`, `MySponsorshipsPage.test.jsx` |
+| T8-12 | FR-SPN-04 | Sponsor list per role | Organizer: own events only; Admin: all | as expected | Pass | `routes/sponsorshipRoutes.test.js` |
+| T8-13 | Refunds | Event cancelled after the sponsorship was paid | Sponsorship cancelled; payment REFUND_PENDING | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `080_sponsorship.test.js` |
+| T8-14 | DB rules | Package ranges; deliverable on a non-active sponsorship; payment item column | Refused by the named constraints | as expected | Pass | `database/schema/080_sponsorship.test.js` |
+| T8-15 | UI | Pay page; admin package editor | Sends `sponsorshipId`, not `registrationId`; edits sent and saved; server field message shown | as expected | Pass | `PaySponsorshipPage.test.jsx`, `AdminPackagesPage.test.jsx` |

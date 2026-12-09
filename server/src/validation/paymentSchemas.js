@@ -7,8 +7,10 @@ const id = (what) => z.coerce.number({ message: `must be a ${what} ID` }).int(`m
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date (YYYY-MM-DD)');
 
 // Sent as multipart/form-data (the receipt is a file), so every value is text.
-const submitBody = z.strictObject({
-  registrationId: id('registration'),
+const submitBody = z
+  .strictObject({
+  registrationId: id('registration').optional(),
+  sponsorshipId: id('sponsorship').optional(),
   method: z.enum(Payment.METHODS, { message: 'must be bank_transfer, jazzcash or easypaisa' }),
   transactionRef: z
     .string({ message: 'is required' })
@@ -18,7 +20,12 @@ const submitBody = z.strictObject({
     .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_-]*$/, 'use letters, digits, spaces, dots, slashes, dashes or underscores'),
   // FR-PAY-01: named, so the refusal points at the field instead of the whole body.
   amount: z.never({ message: 'is worked out by the server; do not send it' }).optional(),
-});
+  })
+  // What is paid for: one registration (Module 4) or one sponsorship (Module 8).
+  .refine((b) => (b.registrationId === undefined) !== (b.sponsorshipId === undefined), {
+    message: 'send either a registration ID or a sponsorship ID',
+    path: ['registrationId'],
+  });
 
 const rejectBody = z.strictObject({
   reason: z.string({ message: 'is required' }).trim().min(5, 'must be at least 5 characters').max(300, 'must be at most 300 characters'),

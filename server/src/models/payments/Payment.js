@@ -60,6 +60,18 @@ class Payment {
     throw new Error(`${this.constructor.name} must implement onVerified()`);
   }
 
+  /** Lock the item this pays for, before the payment row (verify / reject keep this order). */
+  // eslint-disable-next-line no-unused-vars -- documented signature for subclasses
+  async lockItem(services, client) {
+    throw new Error(`${this.constructor.name} must implement lockItem()`);
+  }
+
+  /** Tell the payer (and their team) what the review decided (FR-LIVE-03). */
+  // eslint-disable-next-line no-unused-vars -- documented signature for subclasses
+  async announceReview(notify, outcome) {
+    throw new Error(`${this.constructor.name} must implement announceReview()`);
+  }
+
   /** Item fields for the API ({ registration: {...} }, ...). */
   itemJSON() {
     throw new Error(`${this.constructor.name} must implement itemJSON()`);

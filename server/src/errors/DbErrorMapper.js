@@ -73,6 +73,17 @@ const CONSTRAINT_MESSAGES = new Map([
   // Module 7 — notifications
   ['notifications_title_not_blank', 'A notification needs a title.'],
   ['notifications_link_internal', 'A notification can only link inside Eventide.'],
+  ['sponsorships_package_sold_out', 'Package sold out'],
+  ['sponsorships_event_open', 'Only published or ongoing events take sponsors.'],
+  ['sponsorships_one_per_event', 'You already sponsor this event. Cancel that sponsorship first to choose another package.'],
+  ['sponsorship_packages_price_range', 'A package price must be between 0 and 10000000.'],
+  ['sponsorship_packages_slots_range', 'A package takes 1 to 20 sponsors per event.'],
+  ['sponsorship_packages_benefits_count', 'A package lists 1 to 10 benefits.'],
+  ['sponsorship_packages_benefits_not_blank', 'A benefit cannot be blank.'],
+  ['sponsorship_deliverables_active', 'Deliverables belong to active sponsorships only.'],
+  ['payments_sponsorship_one_verified', 'This sponsorship is already paid and active.'],
+  ['payments_sponsorship_one_pending', 'A payment for this sponsorship is already waiting for verification.'],
+  ['payments_item_matches_type', 'A payment pays for exactly one registration or sponsorship.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".

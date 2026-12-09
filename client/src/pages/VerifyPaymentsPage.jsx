@@ -84,16 +84,18 @@ function Row({ payment: p, onDone }) {
     act(
       () => paymentsApi.verify(p.id),
       (x) =>
-        x.status === 'verified'
-          ? `Payment from ${p.payer.name} verified. ${item.entry.startsWith('Team') ? 'Their team is' : 'They are'} now confirmed for ${item.title}.`
-          : `Payment from ${p.payer.name} recorded, but the registration was cancelled meanwhile: refund it.`
+        x.status !== 'verified'
+          ? `Payment from ${p.payer.name} recorded, but the ${p.type} was cancelled meanwhile: refund it.`
+          : p.type === 'sponsorship'
+            ? `Payment from ${p.payer.name} verified. Their ${item.entry} of ${item.title} is now active.`
+            : `Payment from ${p.payer.name} verified. ${item.entry.startsWith('Team') ? 'Their team is' : 'They are'} now confirmed for ${item.title}.`
     );
   const reject = () => {
     if (reason.trim().length < 5) {
       setError({ message: 'Give a reason of at least 5 characters; the payer will see it.' });
       return;
     }
-    act(() => paymentsApi.reject(p.id, reason.trim()), () => `Payment from ${p.payer.name} rejected. They can see your reason and pay again while their hold lasts.`);
+    act(() => paymentsApi.reject(p.id, reason.trim()), () => `Payment from ${p.payer.name} rejected. They can see your reason and pay again${p.type === 'registration' ? ' while their hold lasts' : ''}.`);
   };
 
   return (

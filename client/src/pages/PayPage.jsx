@@ -59,7 +59,37 @@ function Summary({ registration: r, amount, payTo }) {
   );
 }
 
-function Sent({ payment }) {
+// What verifying switches on, in the words of each kind of item.
+const DONE_TEXT = {
+  registration: {
+    verified: (
+      <>
+        The organizer found your payment. Your registration is <strong>confirmed</strong>.
+      </>
+    ),
+    pending: (
+      <>
+        The organizer compares your reference and screenshot with their statement. Once they verify it you are <strong>confirmed</strong>; if they reject it you
+        will see why and can pay again.
+      </>
+    ),
+  },
+  sponsorship: {
+    verified: (
+      <>
+        The organizer found your payment. Your sponsorship is <strong>active</strong>.
+      </>
+    ),
+    pending: (
+      <>
+        The organizer compares your reference and screenshot with their statement. Once they verify it your sponsorship is <strong>active</strong>; if they reject
+        it you will see why and can pay again.
+      </>
+    ),
+  },
+};
+
+export function PaymentSent({ payment, item = 'registration' }) {
   return (
     <>
       <div className="done-head">
@@ -89,18 +119,7 @@ function Sent({ payment }) {
           </dd>
         </div>
       </dl>
-      <p>
-        {payment.status === 'verified' ? (
-          <>
-            The organizer found your payment. Your registration is <strong>confirmed</strong>.
-          </>
-        ) : (
-          <>
-            The organizer compares your reference and screenshot with their statement. Once they verify it you are <strong>confirmed</strong>; if they reject
-            it you will see why and can pay again.
-          </>
-        )}
-      </p>
+      <p>{payment.status === 'verified' ? DONE_TEXT[item].verified : DONE_TEXT[item].pending}</p>
       <Link to="/payments" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
         Payment history
       </Link>
@@ -108,7 +127,7 @@ function Sent({ payment }) {
   );
 }
 
-function PayForm({ registrationId, amount, rejected, onSent }) {
+export function PayForm({ itemField = 'registrationId', itemId, amount, rejected, onSent }) {
   const [method, setMethod] = useState('jazzcash');
   const [ref, setRef] = useState('');
   const [file, setFile] = useState(null);
@@ -133,7 +152,7 @@ function PayForm({ registrationId, amount, rejected, onSent }) {
     setErrors(local);
     if (Object.keys(local).length) return;
     const form = new FormData();
-    form.append('registrationId', String(registrationId));
+    form.append(itemField, String(itemId));
     form.append('method', method);
     form.append('transactionRef', ref.trim());
     form.append('receipt', file);
@@ -238,14 +257,14 @@ export function PayPage() {
 
   let box = null;
   if (registration) {
-    if (latest && (latest.status === 'pending' || latest.status === 'verified')) box = <Sent payment={latest} />;
+    if (latest && (latest.status === 'pending' || latest.status === 'verified')) box = <PaymentSent payment={latest} />;
     else if (registration.status !== 'pending_payment') {
       box = (
         <p role="status">
           This registration is {registration.status.replace('_', ' ')}, so there is nothing to pay. <Link to="/participant/registrations">My registrations</Link>
         </p>
       );
-    } else box = <PayForm registrationId={registration.id} amount={data.amount} rejected={latest?.status === 'rejected' ? latest : null} onSent={sent} />;
+    } else box = <PayForm itemId={registration.id} amount={data.amount} rejected={latest?.status === 'rejected' ? latest : null} onSent={sent} />;
   }
 
   return (
