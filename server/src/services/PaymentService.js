@@ -2,6 +2,7 @@
 // Eventide; a payment records the payer's claim and staff check it against
 // the bank or wallet statement. Verify / reject run through the Payment
 // parent type, so sponsorship and accommodation payments plug in later.
+const NotificationService = require('./NotificationService');
 const RegistrationPayment = require('../models/payments/RegistrationPayment');
 const Registration = require('../models/registrations/Registration');
 const P = require('../models/users/permissions');
@@ -16,7 +17,10 @@ class PaymentService {
 
   #events;
 
-  constructor({ paymentRepository, registrationRepository, eventRepository = null, fileStore, maxReceiptBytes = 100 * 1024 * 1024 }) {
+  #notify;
+
+  constructor({ paymentRepository, registrationRepository, eventRepository = null, fileStore, maxReceiptBytes = 100 * 1024 * 1024, notificationService = NotificationService.NONE }) {
+    this.#notify = notificationService;
     this.#payments = paymentRepository;
     this.#events = eventRepository;
     this.#registrations = registrationRepository;
@@ -86,7 +90,15 @@ class PaymentService {
       await this.#files.remove(receipt.storageKey).catch(() => {});
       throw err;
     });
-    // The organizer is told live once notifications arrive (Module 7).
+    const organizerId = (await this.#events?.findById(registration.eventId))?.organizerId;
+    if (organizerId) {
+      await this.#notify.notifyUsers([organizerId], {
+        kind: 'payment_submitted',
+        title: 'New payment to verify',
+        body: `${user.getFullName()} sent a payment for ${registration.event.title}.`,
+        link: '/organizer/payments',
+      });
+    }
     return this.#payments.findById(paymentId);
   }
 
@@ -149,8 +161,21 @@ class PaymentService {
       const payment = await this.#payments.findById(paymentId, client, { lock: true });
       return change(payment, client);
     });
-    // The payer is told live once notifications arrive (Module 7).
-    return { payment: await this.#payments.findById(paymentId), outcome };
+    const payment = await this.#payments.findById(paymentId);
+    await this.#notify.notifyRegistration(found.registrationId, PaymentService.#reviewNote(outcome, payment));
+    return { payment, outcome };
+  }
+
+  // FR-LIVE-03: what the payer (and their team) is told after a review.
+  static #reviewNote(outcome, payment) {
+    const title = payment.toJSON().registration?.eventTitle ?? 'your event';
+    if (outcome === 'rejected') {
+      return { kind: 'payment_rejected', title: 'Payment rejected', body: `Your payment for ${title} was rejected: ${payment.rejectionReason ?? 'see Payments for the reason'}.`, link: '/payments' };
+    }
+    if (outcome === 'refund_due') {
+      return { kind: 'payment_verified', title: 'Payment verified, refund due', body: `The registration for ${title} was cancelled, so this payment will be refunded.`, link: '/payments' };
+    }
+    return { kind: 'payment_verified', title: 'Payment verified', body: `Your registration for ${title} is confirmed. The event chat is open.`, link: '/participant/registrations' };
   }
 
   async #payableRegistration(user, registrationId) {

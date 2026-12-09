@@ -1,5 +1,7 @@
 // Participant registration (SRS 3.3, UC-05): create, cancel and expire
 // registrations, and list them for participants and organizers.
+const { NO_LIVE } = require('../live/LiveUpdateHub');
+const NotificationService = require('./NotificationService');
 const RegistrationFactory = require('../models/registrations/RegistrationFactory');
 const Registration = require('../models/registrations/Registration');
 const TimeSlot = require('../models/events/TimeSlot');
@@ -23,7 +25,12 @@ class RegistrationService {
   #users;
   #settings;
 
-  constructor({ registrationRepository, eventRepository, userRepository, settingsRepository }) {
+  #live;
+  #notify;
+
+  constructor({ registrationRepository, eventRepository, userRepository, settingsRepository, liveHub = NO_LIVE, notificationService = NotificationService.NONE }) {
+    this.#live = liveHub;
+    this.#notify = notificationService;
     this.#registrations = registrationRepository;
     this.#events = eventRepository;
     this.#users = userRepository;
@@ -37,7 +44,7 @@ class RegistrationService {
    */
   async register(participant, eventId, { teamName, memberEmails = [] } = {}) {
     if (!participant.can(P.REGISTRATION_CREATE)) throw new ForbiddenError('Only participants can register for events.');
-    await this.#registrations.expireHolds(); // a hold that just ended frees its seat first
+    await this.expireHolds(); // a hold that just ended frees its seat first
 
     const event = await this.#events.findById(eventId);
     if (!event || !event.isPublic()) throw new NotFoundError('Event not found.');
@@ -70,7 +77,15 @@ class RegistrationService {
       );
     });
 
-    // Module 5 will push the new seats-left figure to everyone viewing the event.
+    this.#live.publish(`event:${event.id}`, 'seats', { eventId: event.id }); // FR-LIVE-02
+    if (free) {
+      await this.#notify.notifyRegistration(registrationId, {
+        kind: 'registration_confirmed',
+        title: 'Registration confirmed',
+        body: `You are confirmed for ${event.title}. The event chat is open.`,
+        link: '/participant/registrations',
+      });
+    }
     const saved = await this.#registrations.findById(registrationId);
     const warning = await this.#overlapWarning(event.id, registration.memberIds(), leader.id);
     return { registration: saved, warning };
@@ -84,6 +99,7 @@ class RegistrationService {
     registration.assertCancellable();
     const wasConfirmed = registration.status === Registration.STATUS.CONFIRMED;
     await this.#registrations.cancel(registrationId);
+    this.#live.publish(`event:${registration.eventId}`, 'seats', { eventId: registration.eventId }); // FR-LIVE-02
     // FR-REG-07: the trigger fn_registration_active_sync marks the verified
     // payment of a cancelled registration REFUND_PENDING (040_payments.sql).
     return { registration: await this.#registrations.findById(registrationId), refundDue: wasConfirmed && registration.event.fee > 0 };
@@ -127,8 +143,21 @@ class RegistrationService {
   }
 
   // FR-REG-06: run every few minutes by HoldExpiryJob.
+  // Members of each expired registration are told, and the freed seats pushed.
   async expireHolds() {
-    return this.#registrations.expireHolds();
+    const expired = await this.#registrations.expireHolds();
+    for (const e of expired) {
+      this.#live.publish(`event:${e.eventId}`, 'seats', { eventId: e.eventId });
+      for (const registrationId of e.registrationIds) {
+        await this.#notify.notifyRegistration(registrationId, {
+          kind: 'registration_expired',
+          title: 'Registration expired',
+          body: `The seat hold for ${e.eventTitle} ended before payment. Register again if seats are left.`,
+          link: `/events/${e.eventId}`,
+        });
+      }
+    }
+    return expired;
   }
 
   // ---- helpers ----------------------------------------------------------------------

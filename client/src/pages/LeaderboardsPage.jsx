@@ -1,22 +1,22 @@
 // Leaderboards (UC-09, FR-JDG-04): published rounds for everyone; unpublished
 // ones too for the organizer, the round's judges and admins. Refreshes every
 // 15 seconds (Module 7 replaces this with live updates).
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { judgingApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
+import { useLiveRefresh } from '../live/useLive';
+import { LiveBadge } from '../components/LiveBadge';
+import { useAuth } from '../context/AuthContext';
 import { ErrorAlert } from '../components/ui';
 import { PLACE_LABEL, score } from '../lib/judgingFormat';
 
-const REFRESH_MS = 15000;
 
 function Board({ roundId, final }) {
   const board = useApi(() => judgingApi.leaderboard(roundId), roundId);
   const { reload } = board;
-  useEffect(() => {
-    const timer = setInterval(reload, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
+  const { user } = useAuth();
+  const liveStatus = useLiveRefresh(user ? [`leaderboard:${roundId}`] : [], reload);
   const data = board.data;
   const rows = data?.leaderboard ?? [];
   const published = data?.round.resultsPublished;
@@ -25,6 +25,11 @@ function Board({ roundId, final }) {
   return (
     <>
       <ErrorAlert error={board.error} />
+      {liveStatus === 'live' && (
+        <p className="cell-sub">
+          <LiveBadge status={liveStatus} /> Scores appear here as judges save them.
+        </p>
+      )}
       {data && !published && (
         <div className="alert alert-warn">
           <strong>Not published yet.</strong> Only the organizer, the judges of this round and admins see this. It updates as judges save marks.

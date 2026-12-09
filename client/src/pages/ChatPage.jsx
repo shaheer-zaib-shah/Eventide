@@ -1,24 +1,16 @@
 // Event chat (S6, UC-11, UC-12, FR-CHAT-01..10). Left: the user's event chats
 // with unread counts. Middle: the messages, newest at the bottom, older ones on
 // "Load older messages", and the send box. Right: who is in the chat.
-// Messages refresh every 3 seconds and the chat list every 15 seconds until
-// Module 7 pushes them live.
+// New and removed messages arrive live on chat:{eventId}; unread counts
+// update live for every chat in the list (FR-CHAT-03, FR-CHAT-10).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { chatApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
 import { ErrorAlert } from '../components/ui';
 import { chatTime, mergeMessages, MAX_MESSAGE } from '../lib/chatFormat';
-
-const THREAD_REFRESH_MS = 3000;
-const LIST_REFRESH_MS = 15000;
-
-function usePolling(reload, ms) {
-  useEffect(() => {
-    const timer = setInterval(reload, ms);
-    return () => clearInterval(timer);
-  }, [reload, ms]);
-}
+import { useLiveRefresh } from '../live/useLive';
+import { LiveBadge } from '../components/LiveBadge';
 
 function ChatList({ chats, currentId }) {
   if (chats.length === 0) {
@@ -179,7 +171,7 @@ function Members({ eventId }) {
 function Thread({ eventId, onActivity }) {
   const latest = useApi(() => chatApi.messages(eventId), eventId);
   const { reload, setData } = latest;
-  usePolling(reload, THREAD_REFRESH_MS);
+  const liveStatus = useLiveRefresh([`chat:${eventId}`], reload);
   const [older, setOlder] = useState({ messages: [], hasMore: null });
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState(null);
@@ -248,7 +240,7 @@ function Thread({ eventId, onActivity }) {
           <h2 id="thread-h">{chat.event.title}</h2>
           <span className="cell-sub">Participants, organizer and judges</span>
         </div>
-        {chat.readOnly ? <span className="badge badge-completed">Read-only</span> : <span className="badge badge-published">Updates every few seconds</span>}
+        {chat.readOnly ? <span className="badge badge-completed">Read-only</span> : <LiveBadge status={liveStatus} />}
       </div>
       <ErrorAlert error={error} />
       <div className="chat-log" role="log" aria-label="Messages" ref={logRef}>
@@ -277,8 +269,8 @@ export function ChatPage() {
   const params = useParams();
   const navigate = useNavigate();
   const list = useApi(() => chatApi.chats());
-  usePolling(list.reload, LIST_REFRESH_MS);
   const chats = list.data?.chats ?? [];
+  useLiveRefresh(chats.slice(0, 20).map((c) => `chat:${c.eventId}`), list.reload);
   const firstChatId = chats[0]?.eventId ?? null;
   const eventId = params.eventId ? Number(params.eventId) : null;
 
