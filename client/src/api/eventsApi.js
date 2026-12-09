@@ -76,3 +76,14 @@ export const chatApi = {
   send: (eventId, body) => api.post(`/events/${eventId}/chat`, { body }),
   remove: (messageId) => api.delete(`/chat/${messageId}`),
 };
+
+// Module 7 — live updates and notifications
+export const liveApi = {
+  token: () => api.post('/live/token'),
+};
+
+export const notificationsApi = {
+  list: () => api.get('/notifications'),
+  markRead: (id) => api.post(`/notifications/${id}/read`),
+  markAllRead: () => api.post('/notifications/read-all'),
+};

@@ -4,6 +4,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { HOME_BY_ROLE } from '../api/usersApi';
 import { Logo } from './ui';
+import { NotificationBell } from './NotificationBell';
+import { LivePausedHint } from './LivePausedHint';
 
 export function AppLayout({ children }) {
   const { user, dashboard, logout } = useAuth();
@@ -23,6 +25,7 @@ export function AppLayout({ children }) {
           <span className="wordmark">Eventide</span>
         </NavLink>
         <div className="topbar-user">
+          <NotificationBell userId={user.id} />
           <NavLink to="/profile" className="user-link" aria-label={`My profile: ${user.fullName}, ${user.role}`}>
             <span className="user-name">{user.fullName}</span>
             <span className="user-role">{user.role}</span>
@@ -44,7 +47,10 @@ export function AppLayout({ children }) {
             ))}
           </ul>
         </nav>
-        <main className="content">{children ?? <Outlet />}</main>
+        <main className="content">
+          <LivePausedHint />
+          {children ?? <Outlet />}
+        </main>
       </div>
     </div>
   );

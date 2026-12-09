@@ -70,6 +70,9 @@ const CONSTRAINT_MESSAGES = new Map([
   ['chat_messages_event_published', 'The chat opens when the event is published.'],
   ['chat_messages_immutable', 'Chat messages cannot be edited.'],
   ['chat_messages_deleted_pair', 'A removed message must record who removed it.'],
+  // Module 7 — notifications
+  ['notifications_title_not_blank', 'A notification needs a title.'],
+  ['notifications_link_internal', 'A notification can only link inside Eventide.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".

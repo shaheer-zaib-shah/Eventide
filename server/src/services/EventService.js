@@ -1,5 +1,7 @@
 // Events and rounds (FR-EV-01, FR-EV-05..07, FR-EV-10). Venue booking rules
 // are delegated to VenueScheduler.
+const { NO_LIVE } = require('../live/LiveUpdateHub');
+const NotificationService = require('./NotificationService');
 const Event = require('../models/events/Event');
 const TimeSlot = require('../models/events/TimeSlot');
 const { EventRound } = require('../models/events/EventRound');
@@ -16,7 +18,12 @@ class EventService {
   #scheduler;
   #registrations;
 
-  constructor({ eventRepository, venueScheduler, registrationRepository = null }) {
+  #live;
+  #notify;
+
+  constructor({ eventRepository, venueScheduler, registrationRepository = null, liveHub = NO_LIVE, notificationService = NotificationService.NONE }) {
+    this.#live = liveHub;
+    this.#notify = notificationService;
     this.#events = eventRepository;
     this.#scheduler = venueScheduler;
     this.#registrations = registrationRepository;
@@ -139,15 +146,20 @@ class EventService {
         }
       }
     });
-    // FR-EV-06 also asks to notify registered participants of a time or venue
-    // change; that arrives with notifications in Module 5.
-    return this.#events.findById(eventId);
+    const updated = await this.#events.findById(eventId);
+    if (timesChanged && event.status !== Event.STATUS.DRAFT) {
+      await this.#scheduleChanged(updated, `${updated.title} now runs ${window.describe()}.`); // FR-EV-06
+    }
+    this.#live.publish(`event:${eventId}`, 'status', { eventId });
+    return updated;
   }
 
   // FR-EV-10: DRAFT -> PUBLISHED -> ONGOING -> COMPLETED, or CANCELLED.
   async changeStatus(user, eventId, status) {
     const event = await this.getById(eventId);
     if (!this.#canManage(user, event)) throw new ForbiddenError('You can only change your own events.');
+    // Read before the cancellation cancels their registrations.
+    const told = status === Event.STATUS.CANCELLED ? await this.#notify.confirmedParticipants?.(event.id) ?? [] : [];
     if (!event.canMoveTo(status)) {
       throw new RuleViolationError(`A ${event.status} event cannot be changed to ${status}.`, { field: 'status' });
     }
@@ -168,6 +180,15 @@ class EventService {
         await this.#registrations?.cancelAllForEvent(eventId, client);
       }
     });
+    this.#live.publish(`event:${eventId}`, 'status', { eventId, status });
+    if (told.length) {
+      await this.#notify.notifyUsers(told, {
+        kind: 'event_cancelled',
+        title: 'Event cancelled',
+        body: `${event.title} has been cancelled. Paid fees will be refunded.`,
+        link: '/participant/registrations',
+      });
+    }
     return this.#events.findById(eventId);
   }
 
@@ -210,7 +231,12 @@ class EventService {
       });
     }
     await this.#events.updateRound(roundId, { ...changes, startsAt: slot.start, endsAt: slot.end });
-    return this.#events.findById(eventId);
+    const updated = await this.#events.findById(eventId);
+    if (event.status !== Event.STATUS.DRAFT && (venueId !== round.venue.id || !slot.equals(round.slot))) {
+      const moved = updated.rounds.find((r) => r.id === round.id);
+      await this.#scheduleChanged(updated, `${moved.name} is now ${moved.slot.describe()} in ${moved.venue.name}.`); // FR-EV-06
+    }
+    return updated;
   }
 
   async deleteRound(user, eventId, roundId) {
@@ -224,6 +250,11 @@ class EventService {
     }
     await this.#events.deleteRound(roundId);
     return this.#events.findById(eventId);
+  }
+
+  async #scheduleChanged(event, body) {
+    this.#live.publish(`event:${event.id}`, 'schedule', { eventId: event.id });
+    await this.#notify.notifyEventParticipants(event.id, { kind: 'schedule_changed', title: `Schedule changed: ${event.title}`, body, link: `/events/${event.id}` });
   }
 
   // Replaces a round's scoring criteria; the weights must total 100 (FR-EV-05).
