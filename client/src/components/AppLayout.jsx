@@ -19,8 +19,23 @@ const ROLE_LABEL = {
 };
 
 // Short label under each rail icon; the full label stays as the link's name.
+const SHORT_LABELS = {
+  'Browse events': 'Events',
+  'My events': 'Events',
+  'My registrations': 'Tickets',
+  'Venue schedule': 'Schedule',
+  'Verify payments': 'Verify',
+  'Event chat': 'Chat',
+  'All chats': 'Chats',
+  Accommodation: 'Stay',
+  Leaderboards: 'Ranks',
+  Registrations: 'Entries',
+  'Score teams': 'Scoring',
+  Deliverables: 'Deliver',
+};
+
 function shortLabel(label) {
-  return label.replace(/^My /, '').replace(/^Browse /, '');
+  return SHORT_LABELS[label] ?? label;
 }
 
 export function TopSearch() {

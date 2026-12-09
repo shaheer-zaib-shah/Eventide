@@ -5,41 +5,44 @@ import { useAuth } from '../context/AuthContext';
 import { HOME_BY_ROLE } from '../api/usersApi';
 import { AuthShell } from '../components/AuthShell';
 import { ErrorAlert, TextField } from '../components/ui';
+import { Icon } from '../components/icons';
 
 function LoginBrand() {
   return (
     <>
       <div className="pitch">
-        <p className="eyebrow">Events · Competitions · Results</p>
-        <h2>Every event, in one place.</h2>
+        <p className="eyebrow">NASCON · Bahria University</p>
+        <h2>
+          Hack, code and compete. <span className="grad-text">All in one place.</span>
+        </h2>
         <p className="lead">
-          Find events and competitions, register and pay, talk to your event&apos;s teams and judges, and follow
-          the leaderboards as rounds are scored.
+          Register your team for hackathons, speed programming and every NASCON contest, pay your fee, chat with
+          your event and watch the leaderboard update live.
         </p>
+      </div>
+      <div className="auth-showcase" aria-hidden="true">
+        <div className="showcase-card showcase-a">
+          <span className="showcase-tag">Hackathon</span>
+          <strong>NASCON Hackathon</strong>
+          <span>24 hours · Teams of 4</span>
+        </div>
+        <div className="showcase-card showcase-b">
+          <span className="showcase-tag tag-cyan">Live</span>
+          <strong>Speed Programming</strong>
+          <span>Round 2 leaderboard</span>
+        </div>
       </div>
       <ul className="brand-list">
         <li>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <rect x="3" y="4" width="14" height="13" rx="2" stroke="#E0A23B" strokeWidth="1.8" />
-            <path d="M3 8h14M7 2v4M13 2v4" stroke="#E0A23B" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <Icon name="calendar" />
           Events, venues and schedules
         </li>
         <li>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M4 16V9M10 16V4M16 16v-5" stroke="#E0A23B" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <Icon name="trophy" />
           Live scores and leaderboards
         </li>
         <li>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path
-              d="M3 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-4 3v-3.5A2 2 0 0 1 3 12V5Z"
-              stroke="#E0A23B"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Icon name="chat" />
           Chat for every event
         </li>
       </ul>
