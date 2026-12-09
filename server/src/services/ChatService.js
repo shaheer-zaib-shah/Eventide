@@ -7,6 +7,7 @@ const ChatMessage = require('../models/chat/ChatMessage');
 const Event = require('../models/events/Event');
 const { SlidingWindowLimiter } = require('../middleware/rateLimit');
 const { NotFoundError, ForbiddenError, RuleViolationError, RateLimitError } = require('../errors');
+const { NO_LIVE } = require('../live/LiveUpdateHub');
 
 const PAGE_SIZE = 50;
 const CLOSED = new Set([Event.STATUS.COMPLETED, Event.STATUS.CANCELLED]);
@@ -17,8 +18,10 @@ class ChatService {
   #events;
   #limiter;
   #now;
+  #live;
 
-  constructor({ chatRepository, eventRepository, chatLimiter = new SlidingWindowLimiter({ limit: 5, windowMs: 10_000 }), now = () => Date.now() }) {
+  constructor({ chatRepository, eventRepository, chatLimiter = new SlidingWindowLimiter({ limit: 5, windowMs: 10_000 }), now = () => Date.now(), liveHub = NO_LIVE }) {
+    this.#live = liveHub;
     this.#chat = chatRepository;
     this.#events = eventRepository;
     this.#limiter = chatLimiter;
@@ -63,7 +66,7 @@ class ChatService {
     }
     const message = await this.#chat.add(event.id, user.getId(), body);
     await this.#chat.markRead(event.id, user.getId(), message.id);
-    // Module 7 publishes the message on chat:{eventId} here.
+    this.#live.publish(`chat:${event.id}`, 'chat', { eventId: event.id, messageId: message.id });
     return message.toJSON(user.getId());
   }
 
@@ -79,8 +82,13 @@ class ChatService {
     if (!this.#canModerate(user, event) && CLOSED.has(event.status)) throw new RuleViolationError('This chat is read-only');
     if (message.isDeleted) return message.toJSON(user.getId());
     const removed = await this.#chat.softDelete(message.id, user.getId());
-    // Module 7 publishes the removal on chat:{eventId} here.
+    this.#live.publish(`chat:${event.id}`, 'chat', { eventId: event.id, messageId: message.id, removed: true });
     return removed.toJSON(user.getId());
+  }
+
+  // For the live stream: may this user follow chat:{eventId}?
+  async assertMember(user, eventId) {
+    await this.#memberEvent(user, eventId);
   }
 
   #canModerate(user, event) {

@@ -27,6 +27,7 @@ const server = app.listen(config.port, () => {
 function shutdown(signal) {
   console.log(`${signal} received, closing server...`);
   holdExpiryJob.stop();
+  container.helpers.liveHub.close(); // open live streams would keep server.close() waiting
   server.close(() => container.db.end().then(() => process.exit(0)));
 }
 process.on('SIGINT', shutdown);

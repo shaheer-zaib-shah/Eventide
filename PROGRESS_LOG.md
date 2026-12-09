@@ -490,3 +490,41 @@ Your decisions from the chat, built:
 ## 2026-12-09 — Module 6 merged into `main`
 
 - `feature/module-6-chat` merged with `--no-ff` and pushed. On `main` (same tree as the tested branch): client 92/92, chat server tests 36/36.
+
+## 2026-12-09 — Module 7: Live Updates and Notifications (branch `feature/module-7-live`)
+
+- **Designs:** Claude Design canvas "Eventide Module 7 pages" (https://claude.ai/artifact/NWbVGwc7vH8q4dSoiKrCdA): the bell with its panel, LIVE markers on seats, and the "live updates paused" hint. Built from it without waiting for approval.
+- **Database** (`070_notifications.sql`): `notifications` (kind enum, title, body, in-app link only, `read_at`). Indexes for the bell list and the unread count.
+- **Backend:**
+  - **`LiveUpdateHub`:** `Map<channel, Set<Response>>`, server-sent events, a 25 s heartbeat, unsubscribes on close; closed on shutdown.
+  - **Channels:** `event:{id}`, `leaderboard:{roundId}`, `chat:{eventId}`, `user:{id}`. Frames say only *what* changed. Pages re-fetch through the normal API, so a stream never carries data the viewer couldn't already read.
+  - **`LiveService`:** issues 60-second stream tokens (`POST /api/live/token`), because `EventSource` cannot send an Authorization header. Checks each channel on `GET /api/live?token=&channels=`:
+    - `user:*` is own only;
+    - `chat:*` needs chat membership;
+    - more than 20 channels or unknown names are 400.
+  - **Token purpose:** tokens now carry a purpose. A stream token is not accepted as a login and vice versa.
+  - **`NotificationService`** + `NotificationRepository`. `GET /api/notifications`, `POST /api/notifications/:id/read`, `POST /api/notifications/read-all`. A notification that fails to save is logged and never fails the action that caused it.
+  - **Publishers wired in:**
+    - registrations: seats on register, cancel and expiry; "Registration confirmed" for free events; "Registration expired" from the 5-minute job;
+    - payments: organizer gets "New payment to verify"; payer and team get "Payment verified", "Payment rejected" with the reason, or "refund due";
+    - events: status pushed; "Schedule changed" when a published event's times or a round's time or venue change (FR-EV-06, which was waiting for this module); "Event cancelled" to confirmed participants;
+    - judging: leaderboard pushed on every saved score; "Results published" to participants;
+    - chat: new and removed messages pushed.
+  - **Seat-hold expiry:** `RegistrationRepository.expireHolds` now returns which registrations expired (same rule as `fn_expire_holds()`), so their members can be told.
+  - **Deviation:** holds expired at the moment someone else submits a payment are not notified; the payer sees "Registration expired" on screen.
+  - **Later modules:** "Room allocated" and "Sponsorship activated" are in the notification kinds; Modules 8 and 9 send them.
+- **Client:**
+  - **`liveClient`:** fresh token per attempt; after 3 failures in a row it reports *paused* and retries every 15 s.
+  - **Hooks:** `useLive`, `useLiveRefresh` (re-fetch on a message, poll every 15 s while not live) and `useLivePaused`.
+  - **Bell** in the top bar: unread count, panel, mark one or all read, follows the link. **"Live updates paused" hint** at the top of every page. **LIVE marker** beside seats and on chat and leaderboards.
+  - **Live pages:** Event page, Browse events, My registrations, Leaderboards and Chat. They replace the 15 s leaderboard timer and the 3 s chat polling.
+  - **Visitors** who are not logged in can't get a stream token, so public pages poll every 15 s for them.
+- **Tests** (beside their files): `LiveUpdateHub.test.js`, `LiveService.test.js`, `NotificationService.test.js`, `liveRoutes.test.js` (a real HTTP server reading the stream), `070_notifications.test.js`; client `liveClient.test.js`, `NotificationBell.test.jsx`. Rows T7-01..T7-14 in `docs/TEST_TABLE.md`.
+- **Plan order:** this finishes the requested Modules 4–7.
+- **Databases:** test and dev re-created with the new schema.
+- **Bug found by the full run and fixed:** my first `expireHolds` query copied the Module 3 rule and forgot Module 4's "a payment under review keeps the place". The rule now lives once in SQL: `fn_expire_holds_list()` (070), with `fn_expire_holds()` counting from it.
+- **Other fixes:** a registration test was updated for the new `expireHolds` result (it now also lists the expired registrations). The two stream tests that open many requests got the same 120 s timeout as the others.
+- **Results:** client 102/102 (lint clean); server lint clean.
+  - The full server run (372 tests) hit Neon connection drops (`ECONNRESET`, "Connection terminated due to connection timeout") partway through.
+  - Every file that failed was rerun on a freshly reset test database, and all passed: registration + payment 45/45, live 8/8, judging, event and chat green.
+  - The other files passed in the full run.

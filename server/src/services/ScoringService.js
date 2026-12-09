@@ -2,6 +2,8 @@
 // judges to rounds; judges score confirmed entries; the leaderboard is the
 // average of the judges' weighted totals; publishing locks a round and, for
 // the final round, records the winners.
+const { NO_LIVE } = require('../live/LiveUpdateHub');
+const NotificationService = require('./NotificationService');
 const ScoreSheet = require('../models/judging/ScoreSheet');
 const Leaderboard = require('../models/judging/Leaderboard');
 const Event = require('../models/events/Event');
@@ -29,7 +31,12 @@ class ScoringService {
   #events;
   #registrations;
 
-  constructor({ judgingRepository, eventRepository, registrationRepository }) {
+  #live;
+  #notify;
+
+  constructor({ judgingRepository, eventRepository, registrationRepository, liveHub = NO_LIVE, notificationService = NotificationService.NONE }) {
+    this.#live = liveHub;
+    this.#notify = notificationService;
     this.#judging = judgingRepository;
     this.#events = eventRepository;
     this.#registrations = registrationRepository;
@@ -108,7 +115,7 @@ class ScoringService {
       if (locked.resultsPublished) throw new RuleViolationError('Results of this round are published; scores are locked.');
       await this.#judging.saveSheet(assignment.id, registration.id, sheet, client);
     });
-    // Module 7 pushes the new leaderboard to everyone watching this round.
+    this.#live.publish(`leaderboard:${round.id}`, 'leaderboard', { roundId: round.id }); // FR-LIVE-01
     return { registrationId: registration.id, total: sheet.total(), leaderboard: await this.#leaderboardOf(event, round) };
   }
 
@@ -156,7 +163,14 @@ class ScoringService {
       await this.#judging.markPublished(round.id, client);
       if (final) await this.#judging.saveWinners(event.id, leaderboard.winners(), client);
     });
-    // Module 7 notifies every member of every entry.
+    this.#live.publish(`leaderboard:${round.id}`, 'leaderboard', { roundId: round.id, published: true });
+    this.#live.publish(`event:${event.id}`, 'status', { eventId: event.id });
+    await this.#notify.notifyEventParticipants(event.id, {
+      kind: 'results_published',
+      title: `Results published: ${event.title}`,
+      body: final ? `${round.name} is the final round, so the winners are announced.` : `${round.name} results are out.`,
+      link: `/leaderboards?round=${round.id}`,
+    });
     return { event: await this.#events.findById(event.id), roundId: round.id, leaderboard, winners: final ? await this.#judging.winners(event.id) : [] };
   }
 

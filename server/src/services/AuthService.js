@@ -69,8 +69,11 @@ class AuthService {
   // Turns a JWT into the current User subclass. The role and active flag are
   // read again from the database, so a deactivated user is shut out at once
   // even if their token has not expired yet (SDS 5, "Authentication").
-  async authenticateToken(token) {
-    const { userId } = this.#tokens.verify(token);
+  async authenticateToken(token, { purpose = 'session' } = {}) {
+    if (!token) throw new AuthError('Please log in.', { reason: 'TOKEN_MISSING' });
+    const verified = this.#tokens.verify(token);
+    if (verified.purpose !== purpose) throw new AuthError('Please log in.', { reason: 'TOKEN_INVALID' });
+    const { userId } = verified;
     const user = await this.#users.findById(userId);
     if (!user) throw new AuthError('Please log in.', { reason: 'USER_NOT_FOUND' });
     if (!user.isActive()) throw new AuthError('Account disabled', { reason: 'ACCOUNT_DISABLED' });

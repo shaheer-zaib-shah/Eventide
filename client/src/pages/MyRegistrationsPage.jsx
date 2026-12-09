@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { registrationsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
+import { useLiveRefresh } from '../live/useLive';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert, SavedNote } from '../components/ui';
 import { REGISTRATION_STATUS, formatDay, formatMoment, formatTime, isActiveRegistration, memberNames, money, timeLeft } from '../lib/eventFormat';
@@ -101,7 +102,8 @@ export function MyRegistrationsPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState('Active');
   const [notice, setNotice] = useState(null);
-  const { data, error, loading, setData } = useApi(() => registrationsApi.mine());
+  const { data, error, loading, setData, reload } = useApi(() => registrationsApi.mine());
+  useLiveRefresh([`user:${user.id}`], reload, { types: ['notification'] });
   const all = data?.registrations ?? [];
   const shown = all.filter((r) => tab === 'All' || (tab === 'Active') === isActiveRegistration(r));
 
