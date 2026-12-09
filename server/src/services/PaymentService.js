@@ -1,9 +1,11 @@
 // Payments and finance (SRS 3.4, UC-06, UC-07). Money is paid outside
 // Eventide; a payment records the payer's claim and staff check it against
-// the bank or wallet statement. Verify / reject run through the Payment
-// parent type, so sponsorship and accommodation payments plug in later.
+// the bank or wallet statement. A payment pays for one item: a registration
+// or (Module 8) a sponsorship. Each kind of item says below how it is found,
+// locked and checked; verify / reject run through the Payment parent type.
 const NotificationService = require('./NotificationService');
 const RegistrationPayment = require('../models/payments/RegistrationPayment');
+const SponsorshipPayment = require('../models/payments/SponsorshipPayment');
 const Registration = require('../models/registrations/Registration');
 const P = require('../models/users/permissions');
 const { NotFoundError, ForbiddenError, ConflictError, RuleViolationError, ValidationError } = require('../errors');
@@ -11,23 +13,58 @@ const { NotFoundError, ForbiddenError, ConflictError, RuleViolationError, Valida
 class PaymentService {
   #payments;
   #registrations;
+  #sponsorships;
+  #events;
   #services;
   #files;
   #maxReceiptBytes;
-
-  #events;
-
   #notify;
+  #kinds;
 
-  constructor({ paymentRepository, registrationRepository, eventRepository = null, fileStore, maxReceiptBytes = 100 * 1024 * 1024, notificationService = NotificationService.NONE }) {
+  constructor({
+    paymentRepository,
+    registrationRepository,
+    sponsorshipRepository = null,
+    eventRepository = null,
+    fileStore,
+    maxReceiptBytes = 100 * 1024 * 1024,
+    notificationService = NotificationService.NONE,
+  }) {
     this.#notify = notificationService;
     this.#payments = paymentRepository;
     this.#events = eventRepository;
     this.#registrations = registrationRepository;
+    this.#sponsorships = sponsorshipRepository;
     this.#files = fileStore;
     this.#maxReceiptBytes = maxReceiptBytes;
-    // What Payment.onVerified may use to switch on the item it pays for.
-    this.#services = { registrationRepository };
+    // What Payment.onVerified / lockItem may use to reach the item it pays for.
+    this.#services = { registrationRepository, sponsorshipRepository };
+    this.#kinds = {
+      registration: {
+        column: 'registrationId',
+        find: (user, id) => this.#payableRegistration(user, id),
+        lock: (id, client) => this.#registrations.lock(id, client),
+        reload: (id, client) => this.#registrations.findById(id, client),
+        assertPayable: (item) => PaymentService.#assertRegistrationPayable(item),
+        payments: async (id, client) => (await this.#payments.forRegistrations([id], client)).get(id) ?? [],
+        amount: (item) => RegistrationPayment.calculateAmount(item),
+        eventId: (item) => item.eventId,
+        title: (item) => item.event?.title,
+        waiting: 'A payment for this registration is already waiting for verification.',
+      },
+      sponsorship: {
+        column: 'sponsorshipId',
+        find: (user, id) => this.#payableSponsorship(user, id),
+        lock: (id, client) => this.#sponsorships.lock(id, client),
+        reload: (id, client) => this.#sponsorships.findById(id, client),
+        assertPayable: (item) => PaymentService.#assertSponsorshipPayable(item),
+        payments: async (id, client) => (await this.#payments.forSponsorships([id], client)).get(id) ?? [],
+        amount: (item) => SponsorshipPayment.calculateAmount(item),
+        eventId: (item) => item.eventId,
+        title: (item) => `the ${item.packageName} sponsorship of ${item.eventTitle}`,
+        waiting: 'A payment for this sponsorship is already waiting for verification.',
+      },
+    };
   }
 
   /**
@@ -36,34 +73,38 @@ class PaymentService {
    */
   async quote(user, registrationId) {
     const registration = await this.#payableRegistration(user, registrationId);
-    const payments = (await this.#payments.forRegistrations([registration.id])).get(registration.id) ?? [];
-    // Where to send the money: the organizer's accounts from the event.
-    const event = await this.#events?.findById(registration.eventId);
-    const payTo = { organizerName: event?.toSummaryJSON().organizer.name ?? null, paymentDetails: event?.paymentDetails ?? '' };
-    return { registration, amount: RegistrationPayment.calculateAmount(registration), payments, payTo };
+    const payments = await this.#kinds.registration.payments(registration.id);
+    return { registration, amount: RegistrationPayment.calculateAmount(registration), payments, payTo: await this.#payTo(registration.eventId) };
+  }
+
+  /** UC-15 step 4: the same for a sponsorship (its accepted price). */
+  async quoteSponsorship(user, sponsorshipId) {
+    const sponsorship = await this.#payableSponsorship(user, sponsorshipId);
+    const payments = await this.#kinds.sponsorship.payments(sponsorship.id);
+    return { sponsorship, amount: SponsorshipPayment.calculateAmount(sponsorship), payments, payTo: await this.#payTo(sponsorship.eventId) };
   }
 
   /**
    * FR-PAY-01, FR-PAY-02, FR-PAY-07. The amount is always computed here; any
    * amount in the request is not even read. A screenshot of the transaction is
    * required: the organizer checks it against their statement.
-   * @param {{ registrationId: number, method: string, transactionRef: string }} data
+   * @param {{ registrationId?: number, sponsorshipId?: number, method: string, transactionRef: string }} data
    * @param {import('../models/payments/Receipt') | null} receipt
    */
-  async submit(user, { registrationId, method, transactionRef }, receipt = null) {
+  async submit(user, { registrationId, sponsorshipId, method, transactionRef }, receipt = null) {
     if (!user.can(P.PAYMENT_SUBMIT)) throw new ForbiddenError('Only participants and sponsors submit payments.');
     if (!receipt) throw new ValidationError('receipt: attach a screenshot of the transaction', { field: 'receipt' });
-    await this.#registrations.expireHolds(); // a hold that ran out is expired before we look
-    const registration = await this.#payableRegistration(user, registrationId);
+    const type = sponsorshipId ? 'sponsorship' : 'registration';
+    const kind = this.#kinds[type];
+    if (type === 'registration') await this.#registrations.expireHolds(); // a hold that ran out is expired before we look
+    const item = await kind.find(user, sponsorshipId ?? registrationId);
 
     const paymentId = await this.#payments.withTransaction(async (client) => {
-      await this.#registrations.lock(registration.id, client);
-      const current = await this.#registrations.findById(registration.id, client);
-      this.#assertPayable(current);
-      const waiting = (await this.#payments.forRegistrations([current.id], client)).get(current.id) ?? [];
-      if (waiting.some((p) => p.status === 'pending')) {
-        throw new ConflictError('A payment for this registration is already waiting for verification.');
-      }
+      await kind.lock(item.id, client);
+      const current = await kind.reload(item.id, client);
+      kind.assertPayable(current);
+      const waiting = await kind.payments(current.id, client);
+      if (waiting.some((p) => p.status === 'pending')) throw new ConflictError(kind.waiting);
       if (await this.#payments.refExists(transactionRef, client)) {
         throw new ConflictError('This transaction reference has already been used.', { field: 'transactionRef' });
       }
@@ -71,14 +112,7 @@ class PaymentService {
         throw new RuleViolationError('Screenshot storage is full. Ask the Admin to free some space.', { field: 'receipt' });
       }
       const id = await this.#payments.create(
-        {
-          payerId: user.getId(),
-          type: 'registration',
-          registrationId: current.id,
-          amount: RegistrationPayment.calculateAmount(current),
-          method,
-          transactionRef,
-        },
+        { payerId: user.getId(), type, [kind.column]: current.id, amount: kind.amount(current), method, transactionRef },
         receipt,
         client
       );
@@ -90,19 +124,19 @@ class PaymentService {
       await this.#files.remove(receipt.storageKey).catch(() => {});
       throw err;
     });
-    const organizerId = (await this.#events?.findById(registration.eventId))?.organizerId;
+    const organizerId = (await this.#events?.findById(kind.eventId(item)))?.organizerId;
     if (organizerId) {
       await this.#notify.notifyUsers([organizerId], {
         kind: 'payment_submitted',
         title: 'New payment to verify',
-        body: `${user.getFullName()} sent a payment for ${registration.event.title}.`,
+        body: `${user.getFullName()} sent a payment for ${kind.title(item)}.`,
         link: '/organizer/payments',
       });
     }
     return this.#payments.findById(paymentId);
   }
 
-  /** UC-07 / FR-PAY-03, FR-PAY-04: returns { payment, outcome } ('confirmed' or 'refund_due'). */
+  /** UC-07 / FR-PAY-03, FR-PAY-04: returns { payment, outcome } ('confirmed', 'activated' or 'refund_due'). */
   async verify(user, paymentId) {
     return this.#review(user, paymentId, async (payment, client) => {
       payment.markVerified(user.getId());
@@ -112,7 +146,7 @@ class PaymentService {
     });
   }
 
-  /** FR-PAY-03: the payer sees the reason; the registration keeps its hold until it runs out. */
+  /** FR-PAY-03: the payer sees the reason; a registration keeps its hold until it runs out. */
   async reject(user, paymentId, reason) {
     return this.#review(user, paymentId, async (payment, client) => {
       payment.markRejected(user.getId(), reason);
@@ -149,33 +183,27 @@ class PaymentService {
 
   // ---- helpers ----------------------------------------------------------------------
 
-  // Locks the registration before the payment (the cancel trigger goes in the
-  // same order), so a cancel and a verify never deadlock.
+  // Locks the item before the payment (the cancel triggers go in the same
+  // order), so a cancel and a verify never deadlock.
   async #review(user, paymentId, change) {
     const found = await this.#payments.findById(paymentId);
     if (!found || !found.isVisibleTo(user)) throw new NotFoundError('Payment not found.');
     if (!found.canBeReviewedBy(user)) throw new ForbiddenError('Only the organizer of this event or the Admin can review this payment.');
 
     const outcome = await this.#payments.withTransaction(async (client) => {
-      await this.#registrations.lock(found.registrationId, client);
+      await found.lockItem(this.#services, client);
       const payment = await this.#payments.findById(paymentId, client, { lock: true });
       return change(payment, client);
     });
     const payment = await this.#payments.findById(paymentId);
-    await this.#notify.notifyRegistration(found.registrationId, PaymentService.#reviewNote(outcome, payment));
+    await payment.announceReview(this.#notify, outcome);
     return { payment, outcome };
   }
 
-  // FR-LIVE-03: what the payer (and their team) is told after a review.
-  static #reviewNote(outcome, payment) {
-    const title = payment.toJSON().registration?.eventTitle ?? 'your event';
-    if (outcome === 'rejected') {
-      return { kind: 'payment_rejected', title: 'Payment rejected', body: `Your payment for ${title} was rejected: ${payment.rejectionReason ?? 'see Payments for the reason'}.`, link: '/payments' };
-    }
-    if (outcome === 'refund_due') {
-      return { kind: 'payment_verified', title: 'Payment verified, refund due', body: `The registration for ${title} was cancelled, so this payment will be refunded.`, link: '/payments' };
-    }
-    return { kind: 'payment_verified', title: 'Payment verified', body: `Your registration for ${title} is confirmed. The event chat is open.`, link: '/participant/registrations' };
+  // Where to send the money: the organizer's accounts from the event.
+  async #payTo(eventId) {
+    const event = await this.#events?.findById(eventId);
+    return { organizerName: event?.toSummaryJSON().organizer.name ?? null, paymentDetails: event?.paymentDetails ?? '' };
   }
 
   async #payableRegistration(user, registrationId) {
@@ -185,13 +213,24 @@ class PaymentService {
     return registration;
   }
 
-  #assertPayable(registration) {
+  async #payableSponsorship(user, sponsorshipId) {
+    const sponsorship = await this.#sponsorships?.findById(sponsorshipId);
+    if (!sponsorship || sponsorship.sponsorId !== user.getId()) throw new NotFoundError('Sponsorship not found.');
+    return sponsorship;
+  }
+
+  static #assertRegistrationPayable(registration) {
     const S = Registration.STATUS;
     if (registration.status === S.CONFIRMED) throw new ConflictError('This registration is already paid and confirmed.');
     if (registration.status === S.EXPIRED || (registration.holdExpiresAt && new Date(registration.holdExpiresAt) <= new Date())) {
       throw new RuleViolationError('Registration expired, register again.');
     }
     if (registration.status === S.CANCELLED) throw new RuleViolationError('This registration was cancelled.');
+  }
+
+  static #assertSponsorshipPayable(sponsorship) {
+    if (sponsorship.isActive()) throw new ConflictError('This sponsorship is already paid and active.');
+    if (!sponsorship.isPendingPayment()) throw new RuleViolationError('This sponsorship was cancelled.');
   }
 }
 

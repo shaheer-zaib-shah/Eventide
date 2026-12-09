@@ -33,6 +33,11 @@ import { ScoreTeamsPage } from './pages/ScoreTeamsPage';
 import { LeaderboardsPage } from './pages/LeaderboardsPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { ChatPage } from './pages/ChatPage';
+import { SponsorPackagesPage } from './pages/SponsorPackagesPage';
+import { MySponsorshipsPage } from './pages/MySponsorshipsPage';
+import { PaySponsorshipPage } from './pages/PaySponsorshipPage';
+import { OrganizerSponsorsPage } from './pages/OrganizerSponsorsPage';
+import { AdminPackagesPage } from './pages/AdminPackagesPage';
 
 function page(element) {
   return <ErrorBoundary>{element}</ErrorBoundary>;
@@ -131,6 +136,11 @@ export function App() {
         <Route path="/participant/registrations/:id/results" element={only(['participant'], <ResultsPage />)} />
         <Route path="/chat" element={only(CHAT_ROLES, <ChatPage />)} />
         <Route path="/chat/:eventId" element={only(CHAT_ROLES, <ChatPage />)} />
+        <Route path="/sponsor/packages" element={only(['sponsor'], <SponsorPackagesPage />)} />
+        <Route path="/sponsor/deliverables" element={only(['sponsor'], <MySponsorshipsPage />)} />
+        <Route path="/payments/sponsorships/:id" element={only(['sponsor'], <PaySponsorshipPage />)} />
+        <Route path="/organizer/sponsors" element={only(ORGANIZERS, <OrganizerSponsorsPage />)} />
+        <Route path="/admin/packages" element={only(['admin'], <AdminPackagesPage />)} />
       </Route>
 
       <Route path="*" element={<CatchAll />} />

@@ -536,3 +536,39 @@ Your decisions from the chat, built:
 ## 2026-12-10 — Full server suite on `main` (after Module 7)
 
 - Run by the user: `npx jest --runInBand` → 371/372 passed in 1120 s (45 files). The one failure, the receipts test in `040_payments.test.js`, was a Neon "Connection terminated due to connection timeout". That file rerun alone: 5/5. `main` is green through Module 7.
+
+## 2026-12-10 — Module 8: Sponsorship (branch `feature/module-8-sponsorship`)
+
+- **Decision (user, 2026-12-10):** a sponsorship is **per event**. The sponsor picks an event and then a package; slots count per event; that event's organizer verifies the payment and delivers the benefits. The Admin edits the packages platform-wide.
+- **Designs:** Claude Design canvas "Eventide Module 8 pages" (https://claude.ai/artifact/2hPHGJ4QNJgZ5Fv3m1C7zk): packages and contract, my sponsorships, organizer deliverables, admin package editor.
+- **Database:**
+  - `080_sponsorship.sql`: tables `sponsorship_packages`, `sponsorships` and `sponsorship_deliverables`.
+  - `fn_sponsorship_rules` enforces the slot limit under an advisory lock (sold out raises 409) and accepts only published or ongoing events.
+  - Deliverables exist only on active sponsorships.
+  - `payments.sponsorship_id` added; exactly one item column per payment type.
+  - A cancelled sponsorship's verified payment becomes REFUND_PENDING; cancelling an event cancels its sponsorships.
+  - New notification kind `deliverable_delivered`.
+  - Seed `080_sponsorship_packages.sql` adds the five packages.
+- **Backend:**
+  - Models `SponsorshipPackage` and `Sponsorship`, plus a new `Payment` subclass `SponsorshipPayment`.
+  - `SponsorshipRepository`, `SponsorshipService`, `SponsorshipController`, `sponsorshipRoutes`:
+    - `GET/PATCH /api/sponsorship-packages`
+    - `POST /api/sponsorships`, `GET /api/sponsorships/mine`, `GET /api/sponsorships`
+    - `POST /api/sponsorships/:id/cancel`, `GET /api/sponsorships/:id/payment`
+    - `PATCH /api/deliverables/:id`
+  - A sponsorship keeps the price and benefits it was accepted at, so later Admin edits don't change a signed contract.
+  - The free Media Partner package is active at once.
+  - A sponsor may withdraw before paying.
+  - `PaymentService` is generalised: a payment pays for a registration or a sponsorship. Each kind says how it is found, locked and checked. `Payment` gains `lockItem()` and `announceReview()`, so verify and reject never check the subclass.
+  - `POST /api/payments` takes `registrationId` **or** `sponsorshipId`, exactly one.
+- **Client:**
+  - Pages: Sponsor an event (`/sponsor/packages`, slots update live), My sponsorships (`/sponsor/deliverables`, progress bar, live), Pay for a sponsorship (`/payments/sponsorships/:id`, the same payment form), Sponsors (`/organizer/sponsors`), Sponsorship packages (`/admin/packages`).
+  - Payments lists the sponsor's unpaid sponsorships. Verify payments wording covers sponsorships.
+- **Bugs found and fixed:**
+  - My API test expected 403 when another organizer verifies; the system gives 404 (the payment isn't even visible to them, as in Module 4). The test was corrected.
+  - The organizer's "saved" note read the dropdown's value after the server replied, when React had already reset it, so it named the old status. The value is now read before the request.
+- **Tests** (beside their files): server `SponsorshipPackage.test.js`, `Sponsorship.test.js`, `SponsorshipPayment.test.js`, `SponsorshipService.test.js`, `sponsorshipRoutes.test.js`, `080_sponsorship.test.js`; client `sponsorFormat.test.js` plus a test per new page. Rows T8-01..T8-15 in `docs/TEST_TABLE.md`.
+- **Commits:** from this module on, commits carry no AI co-author lines (user's instruction).
+- **Results:**
+  - Server lint clean. Full run 424/425; the one failure (`040_payments.test.js`) was a Neon "Connection terminated due to connection timeout" while creating its test user. That file rerun alone: 5/5.
+  - Client 118/118, lint clean.

@@ -2,7 +2,7 @@
 // organizer decided and a "Pay now" for registrations still waiting.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { paymentsApi, registrationsApi } from '../api/eventsApi';
+import { paymentsApi, registrationsApi, sponsorshipsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert } from '../components/ui';
@@ -15,7 +15,7 @@ const FILTERS = ['', 'pending', 'verified', 'rejected', 'refund_pending'];
 function note(p) {
   if (p.status === 'pending') return 'Your place is kept while the organizer checks it.';
   if (p.status === 'rejected') return `Organizer: "${p.rejectionReason}"`;
-  if (p.status === 'refund_pending') return 'The registration was cancelled; the organizer returns the money outside Eventide.';
+  if (p.status === 'refund_pending') return `The ${p.type} was cancelled; the organizer returns the money outside Eventide.`;
   return '';
 }
 
@@ -30,6 +30,26 @@ function ToPay({ payments, userId }) {
         {r.holdExpiresAt ? ` · hold ends ${formatMoment(r.holdExpiresAt)}` : ''}
       </span>
       <Link to={`/payments/registrations/${r.id}`} className="btn btn-amber" aria-label={`Pay now for ${r.event.title}`}>
+        Pay now
+      </Link>
+    </div>
+  ));
+}
+
+// Sponsor: contracts accepted but not paid yet (UC-15 step 4).
+function SponsorshipsToPay({ payments }) {
+  const mine = useApi(() => sponsorshipsApi.mine());
+  const waiting = new Set(payments.filter((p) => p.status === 'pending').map((p) => p.sponsorship?.id));
+  const due = (mine.data?.sponsorships ?? []).filter((s) => s.status === 'pending_payment' && s.price > 0 && !waiting.has(s.id));
+  return due.map((s) => (
+    <div key={s.id} className="pay-banner">
+      <span>
+        <strong>
+          {s.package.name} sponsorship · {s.event.title}
+        </strong>{' '}
+        is waiting for payment · {money(s.price)}
+      </span>
+      <Link to={`/payments/sponsorships/${s.id}`} className="btn btn-amber" aria-label={`Pay now for the ${s.package.name} sponsorship of ${s.event.title}`}>
         Pay now
       </Link>
     </div>
@@ -52,6 +72,7 @@ export function MyPaymentsPage() {
         </div>
       </div>
       {user.role === 'participant' && data && <ToPay payments={all} userId={user.id} />}
+      {user.role === 'sponsor' && data && <SponsorshipsToPay payments={all} />}
       <div role="group" aria-label="Filter by status" className="chips">
         {FILTERS.map((s) => (
           <button key={s || 'all'} type="button" className="chip" aria-pressed={status === s} onClick={() => setStatus(s)}>

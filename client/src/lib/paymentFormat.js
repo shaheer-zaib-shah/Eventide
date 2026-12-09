@@ -16,6 +16,8 @@ export const METHOD_LABEL = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.val
 
 // What a payment was for, in one line.
 export function paymentItem(payment) {
+  const s = payment.sponsorship;
+  if (s) return { title: s.eventTitle, entry: `${s.packageName} sponsorship` };
   const r = payment.registration;
   if (!r) return { title: payment.type, entry: '' };
   return { title: r.eventTitle, entry: r.kind === 'team' ? `Team "${r.teamName}"` : 'Individual' };
