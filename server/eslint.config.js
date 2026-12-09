@@ -19,7 +19,7 @@ module.exports = [
     },
   },
   {
-    files: ['tests/**/*.js'],
+    files: ['tests/**/*.js', '**/*.test.js'],
     languageOptions: { globals: { ...globals.jest } },
   },
 ];

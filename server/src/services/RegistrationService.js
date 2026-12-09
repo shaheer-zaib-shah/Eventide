@@ -84,8 +84,8 @@ class RegistrationService {
     registration.assertCancellable();
     const wasConfirmed = registration.status === Registration.STATUS.CONFIRMED;
     await this.#registrations.cancel(registrationId);
-    // FR-REG-07: a cancelled CONFIRMED registration marks its payment
-    // REFUND_PENDING; payments arrive in Module 4, which adds that step here.
+    // FR-REG-07: the trigger fn_registration_active_sync marks the verified
+    // payment of a cancelled registration REFUND_PENDING (040_payments.sql).
     return { registration: await this.#registrations.findById(registrationId), refundDue: wasConfirmed && registration.event.fee > 0 };
   }
 

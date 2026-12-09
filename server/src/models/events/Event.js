@@ -32,6 +32,7 @@ class Event {
   #maxEntries;
   #fee;
   #prizePool;
+  #paymentDetails;
   #window;
   #status;
   #rounds;
@@ -53,6 +54,7 @@ class Event {
     this.#maxEntries = data.maxEntries;
     this.#fee = Number(data.fee ?? 0);
     this.#prizePool = Number(data.prizePool ?? 0);
+    this.#paymentDetails = data.paymentDetails ?? '';
     this.#window = data.window;
     this.#status = data.status ?? STATUS.DRAFT;
     this.#rounds = data.rounds ?? [];
@@ -76,6 +78,7 @@ class Event {
       maxEntries: row.max_entries,
       fee: row.fee,
       prizePool: row.prize_pool,
+      paymentDetails: row.payment_details,
       window: new TimeSlot(row.starts_at, row.ends_at),
       status: row.status,
       rounds,
@@ -107,6 +110,19 @@ class Event {
 
   get title() {
     return this.#title;
+  }
+
+  get fee() {
+    return this.#fee;
+  }
+
+  get paymentDetails() {
+    return this.#paymentDetails;
+  }
+
+  // Where to send the fee (Module 4): a paid event cannot be published without it.
+  needsPaymentDetails() {
+    return this.#fee > 0 && !this.#paymentDetails.trim();
   }
 
   get type() {
@@ -207,6 +223,7 @@ class Event {
       ...this.toSummaryJSON(),
       description: this.#description,
       rules: this.#rules,
+      paymentDetails: this.#paymentDetails,
       seatsNeeded: this.seatsNeeded(),
       rounds: this.#rounds.map((r) => r.toPublicJSON()),
       createdAt: this.#createdAt,

@@ -73,10 +73,10 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
         </div>
       )}
       <div className="chips" style={{ alignItems: 'center' }}>
-        {pending && (
-          <button type="button" className="btn btn-amber btn-small" disabled title="Payments open soon">
+        {pending && leads && (
+          <Link to={`/payments/registrations/${r.id}`} className="btn btn-amber btn-small" aria-label={`Pay now for ${r.event.title}`}>
             Pay now
-          </button>
+          </Link>
         )}
         <Link to={`/events/${r.event.id}`} className="btn btn-outline btn-small" aria-label={`View event ${r.event.title}`}>
           View event

@@ -41,6 +41,16 @@ const CONSTRAINT_MESSAGES = new Map([
   ['registrations_one_owner', 'A registration belongs to one participant or one team.'],
   ['registrations_seat_count', 'A registration takes at least one seat.'],
   ['registrations_hold_set', 'A pending registration needs a seat-hold end time.'],
+  // Module 4 — payments
+  ['payments_ref_key', 'This transaction reference has already been used.'],
+  ['payments_one_verified', 'This registration is already paid and confirmed.'],
+  ['payments_one_pending', 'A payment for this registration is already waiting for verification.'],
+  ['payments_amount_range', 'A payment amount cannot be negative.'],
+  ['payments_ref_not_blank', 'The transaction reference must have at least 4 characters.'],
+  ['payments_reason_when_rejected', 'A rejection needs a reason.'],
+  ['payment_receipts_type', 'The receipt must be a JPG, PNG or PDF file.'],
+  ['payment_receipts_size', 'The receipt must be at most 2 MB.'],
+  ['payment_receipts_key', 'This screenshot is already stored for another payment.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".
