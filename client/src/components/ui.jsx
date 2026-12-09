@@ -1,13 +1,65 @@
 // Small shared UI pieces in the Eventide look (see styles/app.css).
 import { useId } from 'react';
 
-export function Logo({ size = 28 }) {
+// Rounded "e" mark on the brand gradient.
+export function Logo({ size = 32 }) {
+  const gradId = useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <circle cx="18" cy="20" r="9" stroke="#E0A23B" strokeWidth="2.8" />
-      <path d="M3 22h30" stroke="#F3F1EA" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M8 28h20" stroke="#F3F1EA" strokeWidth="2.8" strokeLinecap="round" opacity="0.55" />
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#8B7CFF" />
+          <stop offset="0.55" stopColor="#5B8CFF" />
+          <stop offset="1" stopColor="#22D3EE" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="12" fill={`url(#${gradId})`} />
+      <path
+        d="M27.5 24.5A8.5 8.5 0 1 1 28.4 19H12.2"
+        stroke="#fff"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="30" cy="10.5" r="2.4" fill="#A3E635" />
     </svg>
+  );
+}
+
+// Initials on a colour picked from the name, so the same person always gets
+// the same colour.
+const AVATAR_COLOURS = [
+  ['#8b7cff', '#5b8cff'],
+  ['#22d3ee', '#3b82f6'],
+  ['#f472b6', '#a855f7'],
+  ['#a3e635', '#22c55e'],
+  ['#fbbf24', '#f97316'],
+  ['#2dd4bf', '#0ea5e9'],
+];
+
+export function initials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  return ((parts[0][0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+export function Avatar({ name, size = 36, className = '' }) {
+  let hash = 0;
+  for (const ch of name ?? '') hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const [from, to] = AVATAR_COLOURS[hash % AVATAR_COLOURS.length];
+  return (
+    <span
+      className={`avatar ${className}`.trim()}
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.round(size * 0.38),
+        background: `linear-gradient(135deg, ${from}, ${to})`,
+      }}
+    >
+      {initials(name)}
+    </span>
   );
 }
 
