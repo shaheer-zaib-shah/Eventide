@@ -37,6 +37,11 @@ import { SponsorPackagesPage } from './pages/SponsorPackagesPage';
 import { MySponsorshipsPage } from './pages/MySponsorshipsPage';
 import { PaySponsorshipPage } from './pages/PaySponsorshipPage';
 import { OrganizerSponsorsPage } from './pages/OrganizerSponsorsPage';
+import { AccommodationPage } from './pages/AccommodationPage';
+import { PayStayPage } from './pages/PayStayPage';
+import { AdminHostelPage } from './pages/AdminHostelPage';
+import { OrganizerGuestsPage } from './pages/OrganizerGuestsPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { AdminPackagesPage } from './pages/AdminPackagesPage';
 
 function page(element) {
@@ -140,6 +145,11 @@ export function App() {
         <Route path="/sponsor/deliverables" element={only(['sponsor'], <MySponsorshipsPage />)} />
         <Route path="/payments/sponsorships/:id" element={only(['sponsor'], <PaySponsorshipPage />)} />
         <Route path="/organizer/sponsors" element={only(ORGANIZERS, <OrganizerSponsorsPage />)} />
+        <Route path="/participant/accommodation" element={only(['participant'], <AccommodationPage />)} />
+        <Route path="/payments/accommodation/:id" element={only(['participant'], <PayStayPage />)} />
+        <Route path="/admin/hostel" element={only(['admin'], <AdminHostelPage />)} />
+        <Route path="/organizer/accommodation" element={only(['organizer'], <OrganizerGuestsPage />)} />
+        <Route path="/reports" element={only(ORGANIZERS, <ReportsPage />)} />
         <Route path="/admin/packages" element={only(['admin'], <AdminPackagesPage />)} />
       </Route>
 

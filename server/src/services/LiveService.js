@@ -4,7 +4,7 @@
 // the URL; a leaked URL is useless a minute later.
 const { ValidationError, ForbiddenError } = require('../errors');
 
-const CHANNEL = /^(event|leaderboard|chat|user):([1-9]\d{0,9})$/;
+const CHANNEL = /^(event|leaderboard|chat|user|hostel):([1-9]\d{0,9})$/;
 const MAX_CHANNELS = 20;
 
 class LiveService {
@@ -31,7 +31,7 @@ class LiveService {
     return this.#hub.subscribe(res, channels);
   }
 
-  // event:* and leaderboard:* carry only "something changed" hints, so anyone
+  // event:*, leaderboard:* and hostel:* carry only "something changed" hints, so anyone
   // may listen; chat:* needs chat membership; user:* only its own user.
   async authorize(user, channelList) {
     const channels = [...new Set(String(channelList ?? '').split(',').map((c) => c.trim()).filter(Boolean))];

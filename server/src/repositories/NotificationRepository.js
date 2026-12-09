@@ -68,6 +68,11 @@ class NotificationRepository extends BaseRepository {
   }
 
   // Everyone with a confirmed registration in an event.
+  async activeAdmins(client = null) {
+    const rows = await this.query("SELECT user_id FROM users WHERE role = 'admin' AND is_active", [], client);
+    return rows.map((r) => r.user_id);
+  }
+
   async confirmedParticipants(eventId, client = null) {
     const rows = await this.query(
       `SELECT DISTINCT rm.user_id

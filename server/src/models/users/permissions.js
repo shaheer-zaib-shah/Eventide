@@ -18,6 +18,7 @@ const PERMISSIONS = Object.freeze({
   CHAT_MODERATE_ANY: 'chat:moderate-any',
   ACCOMMODATION_REQUEST: 'accommodation:request',
   ACCOMMODATION_MANAGE: 'accommodation:manage',
+  HOSTEL_MANAGE: 'hostel:manage', // Admin only: rooms, prices, payments, manual allocation
   SPONSORSHIP_BUY: 'sponsorship:buy',
   SPONSORSHIP_MANAGE: 'sponsorship:manage',
   PACKAGE_MANAGE: 'package:manage',

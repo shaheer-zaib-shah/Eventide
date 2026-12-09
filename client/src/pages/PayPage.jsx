@@ -87,6 +87,19 @@ const DONE_TEXT = {
       </>
     ),
   },
+  accommodation: {
+    verified: (
+      <>
+        The Admin found your payment. See <strong>Accommodation</strong> for your room.
+      </>
+    ),
+    pending: (
+      <>
+        The Admin compares your reference and screenshot with the hostel's statement. Once they verify it you get a <strong>room</strong> (or a place on the
+        waiting list if none is free); if they reject it you will see why and can pay again.
+      </>
+    ),
+  },
 };
 
 export function PaymentSent({ payment, item = 'registration' }) {

@@ -14,6 +14,8 @@ const JudgingRepository = require('./repositories/JudgingRepository');
 const ChatRepository = require('./repositories/ChatRepository');
 const NotificationRepository = require('./repositories/NotificationRepository');
 const SponsorshipRepository = require('./repositories/SponsorshipRepository');
+const AccommodationRepository = require('./repositories/AccommodationRepository');
+const ReportRepository = require('./repositories/ReportRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
@@ -30,6 +32,8 @@ const ChatService = require('./services/ChatService');
 const NotificationService = require('./services/NotificationService');
 const LiveService = require('./services/LiveService');
 const SponsorshipService = require('./services/SponsorshipService');
+const AccommodationService = require('./services/AccommodationService');
+const ReportService = require('./services/ReportService');
 const { LiveUpdateHub } = require('./live/LiveUpdateHub');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
@@ -42,6 +46,8 @@ const JudgingController = require('./controllers/JudgingController');
 const ChatController = require('./controllers/ChatController');
 const LiveController = require('./controllers/LiveController');
 const SponsorshipController = require('./controllers/SponsorshipController');
+const AccommodationController = require('./controllers/AccommodationController');
+const ReportController = require('./controllers/ReportController');
 const createFileStore = require('./storage/createFileStore');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
@@ -58,6 +64,8 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     chatRepository: new ChatRepository(db),
     notificationRepository: new NotificationRepository(db),
     sponsorshipRepository: new SponsorshipRepository(db),
+    accommodationRepository: new AccommodationRepository(db),
+    reportRepository: new ReportRepository(db),
   };
 
   const helpers = {
@@ -70,6 +78,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
   const notificationService = new NotificationService({ ...repositories, liveHub });
   const deps = { ...repositories, ...helpers, notificationService };
   const venueScheduler = new VenueScheduler(deps);
+  const accommodationService = new AccommodationService(deps);
   const services = {
     healthService: new HealthService(deps),
     settingsService: new SettingsService(deps),
@@ -79,10 +88,12 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     venueScheduler,
     eventService: new EventService({ ...deps, venueScheduler }),
     registrationService: new RegistrationService(deps),
-    paymentService: new PaymentService({ ...deps, maxReceiptBytes: config.receiptStorage.maxTotalBytes }),
+    paymentService: new PaymentService({ ...deps, accommodationService, maxReceiptBytes: config.receiptStorage.maxTotalBytes }),
     scoringService: new ScoringService(deps),
     chatService: new ChatService(deps),
     sponsorshipService: new SponsorshipService(deps),
+    accommodationService,
+    reportService: new ReportService(deps),
     notificationService,
   };
   services.liveService = new LiveService({ ...deps, authService: services.authService, chatService: services.chatService });
@@ -99,6 +110,8 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     chatController: new ChatController(services),
     liveController: new LiveController(services),
     sponsorshipController: new SponsorshipController(services),
+    accommodationController: new AccommodationController(services),
+    reportController: new ReportController(services),
   };
 
   const middleware = {

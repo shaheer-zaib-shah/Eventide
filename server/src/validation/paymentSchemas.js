@@ -11,6 +11,7 @@ const submitBody = z
   .strictObject({
   registrationId: id('registration').optional(),
   sponsorshipId: id('sponsorship').optional(),
+  accommodationRequestId: id('accommodation request').optional(),
   method: z.enum(Payment.METHODS, { message: 'must be bank_transfer, jazzcash or easypaisa' }),
   transactionRef: z
     .string({ message: 'is required' })
@@ -21,9 +22,9 @@ const submitBody = z
   // FR-PAY-01: named, so the refusal points at the field instead of the whole body.
   amount: z.never({ message: 'is worked out by the server; do not send it' }).optional(),
   })
-  // What is paid for: one registration (Module 4) or one sponsorship (Module 8).
-  .refine((b) => (b.registrationId === undefined) !== (b.sponsorshipId === undefined), {
-    message: 'send either a registration ID or a sponsorship ID',
+  // What is paid for: one registration (Module 4), sponsorship (Module 8) or hostel stay (Module 9).
+  .refine((b) => [b.registrationId, b.sponsorshipId, b.accommodationRequestId].filter((v) => v !== undefined).length === 1, {
+    message: 'send exactly one of a registration ID, a sponsorship ID or an accommodation request ID',
     path: ['registrationId'],
   });
 

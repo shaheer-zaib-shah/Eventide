@@ -580,3 +580,32 @@ Your decisions from the chat, built:
   - One conflict, at the end of `app.css`: kept Fahad's styles (they already cover the Module 7 live badge and paused hint) and rewrote the Module 8 styles with his theme tokens.
   - After the merge: client 133/133 (lint clean). Server unchanged by the redesign.
 - Pushed `main`.
+
+## 2026-12-10 — Module 9: Accommodation and reports (branch `feature/module-9-accommodation-reports`)
+
+- **Decisions (user, 2026-12-10):**
+  - Stay dates (FR-ACC-01, replacing "within the convention dates"): check-in no earlier than the day before the first event the participant is confirmed in; check-out by 12:00 noon the day after the last; the stay is counted in nights. Example: events on 20 and 21 Dec → stay 19 Dec to noon 22 Dec at the latest.
+  - The Admin runs the hostel: rooms, nightly prices, payment details, verifying stay payments and placing guests by hand. Organizers see and check in/out the guests confirmed in their own events.
+  - Fahad's UI redesign is the visual theme only; behaviour, backend and database stay ours. Module 9 pages use his theme.
+- **Design:** Claude Design canvas "Eventide Module 9 pages" (https://claude.ai/artifact/W8aDH4jsjAS4gRLijKVoWY), in the dark glass theme: request a room, hostel, guests, reports.
+- **Database (`090_accommodation.sql`, seed `090_hostel.sql`):**
+  - `hostel_settings` (payment details, 12:00 check-out), `room_type_prices`, `rooms` (one gender each; Single 1, Double 2, Dormitory 3-12).
+  - `accommodation_requests`: nights and amount are generated columns (price per night copied at request time); one active request per participant; `fn_stay_window` and a trigger enforce the confirmed-registration and date rules.
+  - `room_allocations` with `trg_room_capacity` (room open, right type and gender, a free place every night; the room row is locked so allocations queue) and `sp_check_out_room` (check-out frees the place).
+  - `payments.accommodation_request_id`; a payment names exactly one item; a withdrawn paid stay becomes REFUND_PENDING.
+  - `v_round_venue_minutes` / `v_venue_utilisation`: booked minutes inside 08:00-20:00 per venue and day ÷ 720.
+  - New notification kind `room_waitlisted`.
+- **Backend:**
+  - Models `Room`, `AccommodationRequest`, `Report`; `AccommodationPayment` (a third `Payment` subclass: only the Admin reviews it; verifying calls the allocator).
+  - `AccommodationAllocator`: rooms of the type and gender with a place every night; picks the fullest that fits.
+  - `AccommodationService`: request, withdraw, place after payment (else wait-list and tell the Admins), manual allocation, check-in/out (check-out places wait-listed guests who now fit), rooms, prices, payment details. Live hints on the new `hostel:1` channel.
+  - `ReportService` + `ReportRepository`: participation (per event, category, university, gender), venue use, revenue (verified by type, pending, refund pending), hostel occupancy (Admin only), results. Date filters, organizer scope, CSV with formula-like cells made harmless.
+  - Routes: `/api/accommodation…`, `/api/rooms`, `/api/hostel`, `/api/reports/:type?from&to&format=csv`. `POST /api/payments` also takes `accommodationRequestId`.
+  - New permission `HOSTEL_MANAGE` (Admin). Menus: Admin "Hostel"; the organizer's "Accommodation" item is now "Guests".
+- **Client:** Accommodation (`/participant/accommodation`), Pay for your stay (`/payments/accommodation/:id`), Hostel (`/admin/hostel`), Guests (`/organizer/accommodation`), Reports (`/reports`: totals, single-colour bar charts with value labels plus the table, date filters, CSV). Payments shows an unpaid stay; Verify payments explains a stay's outcome.
+- **Bugs found and fixed:**
+  - Sponsorship and stay "Pending payment" badges used a class that does not exist (`badge-reg-pending`), so they had no colour; now `badge-reg-pending_payment`.
+  - My first PaymentService change built the "new payment" notification before knowing anyone would get it, which broke an existing unit test with a minimal user; it is built only when sent again.
+  - API tests read field errors from the wrong place (`error.field` instead of `error.details.field`); corrected.
+- **Tests** (beside their files): server `Room`, `AccommodationRequest`, `AccommodationAllocator`, `AccommodationPayment`, `Report`, `AccommodationService`, `ReportService`, `accommodationRoutes`, `reportRoutes`, `090_accommodation`; client `stayFormat` and one per new page. The layout test that used the accommodation page as an "unbuilt page" now uses an unknown path. Rows T9-01..T9-16 in `docs/TEST_TABLE.md`.
+- **Results:** server lint clean, full run on a freshly reset test database 491/491; client lint clean, 155/155.

@@ -5,11 +5,13 @@ const PaymentFactory = require('../models/payments/PaymentFactory');
 
 // Receipt files live in object storage; these rows only describe them.
 const SELECT = `SELECT p.payment_id, p.payer_id, payer.full_name AS payer_name, payer.email AS payer_email,
-       p.payment_type, p.registration_id, p.sponsorship_id, p.amount, p.method, p.transaction_ref, p.status,
+       p.payment_type, p.registration_id, p.sponsorship_id, p.accommodation_request_id, p.amount, p.method, p.transaction_ref, p.status,
        p.rejection_reason, p.reviewed_by, p.reviewed_at, p.created_at,
        rc.file_name AS receipt_name, rc.mime_type AS receipt_type, rc.size_bytes AS receipt_size,
        reg.status AS registration_status, t.name AS team_name,
        sp.status AS sponsorship_status, spk.name AS package_name,
+       aq.status AS accommodation_status, aq.room_type AS acc_room_type, to_char(aq.check_in, 'YYYY-MM-DD') AS acc_check_in,
+       to_char(aq.check_out, 'YYYY-MM-DD') AS acc_check_out, aq.nights AS acc_nights, room.name AS acc_room_name,
        e.event_id, e.title AS event_title, e.organizer_id
   FROM payments p
   JOIN users payer ON payer.user_id = p.payer_id
@@ -18,6 +20,9 @@ const SELECT = `SELECT p.payment_id, p.payer_id, payer.full_name AS payer_name, 
   LEFT JOIN teams t ON t.team_id = reg.team_id
   LEFT JOIN sponsorships sp ON sp.sponsorship_id = p.sponsorship_id
   LEFT JOIN sponsorship_packages spk ON spk.package_id = sp.package_id
+  LEFT JOIN accommodation_requests aq ON aq.request_id = p.accommodation_request_id
+  LEFT JOIN room_allocations ra ON ra.request_id = aq.request_id
+  LEFT JOIN rooms room ON room.room_id = ra.room_id
   LEFT JOIN events e ON e.event_id = coalesce(reg.event_id, sp.event_id)`;
 
 class PaymentRepository extends BaseRepository {
@@ -58,11 +63,11 @@ class PaymentRepository extends BaseRepository {
     return { payments: rows.map((row) => this.mapRow(row)), total: count[0].total };
   }
 
-  async create({ payerId, type, registrationId = null, sponsorshipId = null, amount, method, transactionRef }, receipt, client) {
+  async create({ payerId, type, registrationId = null, sponsorshipId = null, accommodationRequestId = null, amount, method, transactionRef }, receipt, client) {
     const rows = await this.query(
-      `INSERT INTO payments (payer_id, payment_type, registration_id, sponsorship_id, amount, method, transaction_ref)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING payment_id`,
-      [payerId, type, registrationId, sponsorshipId, amount, method, transactionRef.trim()],
+      `INSERT INTO payments (payer_id, payment_type, registration_id, sponsorship_id, accommodation_request_id, amount, method, transaction_ref)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING payment_id`,
+      [payerId, type, registrationId, sponsorshipId, accommodationRequestId, amount, method, transactionRef.trim()],
       client
     );
     const paymentId = rows[0].payment_id;
@@ -110,6 +115,18 @@ class PaymentRepository extends BaseRepository {
     for (const row of rows) {
       if (!map.has(row.sponsorship_id)) map.set(row.sponsorship_id, []);
       map.get(row.sponsorship_id).push(this.mapRow(row));
+    }
+    return map;
+  }
+
+  // The payments of these stays, newest first: Map<requestId, Payment[]>.
+  async forAccommodation(requestIds, client = null) {
+    if (!requestIds.length) return new Map();
+    const rows = await this.query(`${SELECT} WHERE p.accommodation_request_id = ANY($1::int[]) ORDER BY p.created_at DESC`, [requestIds], client);
+    const map = new Map();
+    for (const row of rows) {
+      if (!map.has(row.accommodation_request_id)) map.set(row.accommodation_request_id, []);
+      map.get(row.accommodation_request_id).push(this.mapRow(row));
     }
     return map;
   }
