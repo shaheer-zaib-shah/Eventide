@@ -647,3 +647,13 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 .side-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; color: var(--hint); }
 .side-text strong { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 960px) { .dash-with-side { grid-template-columns: minmax(0, 1fr); } .side-panel { position: static; } }
+
+/* ---- event details hero ---- */
+.detail-hero { border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow); }
+.detail-hero .event-art { border-radius: var(--radius-xl); }
+.detail-hero .event-art-hero { min-height: 280px; }
+.detail-hero .event-art-kind { position: absolute; top: 24px; right: 28px; padding: 5px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.detail-hero-info { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 760px; }
+.detail-hero-info h1 { font-size: 40px; line-height: 1.08; letter-spacing: -0.03em; color: #fff; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
+.detail-hero .badge { background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+@media (max-width: 640px) { .detail-hero-info h1 { font-size: 28px; } }

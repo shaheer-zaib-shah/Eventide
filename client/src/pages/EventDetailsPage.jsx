@@ -9,7 +9,9 @@ import { useApi } from '../hooks/useApi';
 import { useLiveRefresh } from '../live/useLive';
 import { LiveBadge } from '../components/LiveBadge';
 import { BackLink, CategoryTag, PlacesMeter, StatusBadge } from '../components/eventUi';
-import { ErrorAlert } from '../components/ui';
+import { Avatar, ErrorAlert } from '../components/ui';
+import { EventArt } from '../components/EventCard';
+import { Icon } from '../components/icons';
 import { RegisterPanel } from '../components/RegisterPanel';
 import { entryText, formatDay, formatRange, formatTime, money, registrationText } from '../lib/eventFormat';
 import { PLACE_LABEL, score } from '../lib/judgingFormat';
@@ -132,21 +134,37 @@ export function EventDetailsPage() {
   return (
     <>
       <BackLink to={back.to}>{back.label}</BackLink>
-      <div className="page-head">
-        <div>
-          <div className="chips" style={{ alignItems: 'center' }}>
-            <CategoryTag category={event.category} />
-            {event.status === 'published' ? (
-              <span className={`badge ${event.registrationOpen ? 'badge-published' : 'badge-draft'}`}>{registrationText(event)}</span>
-            ) : (
-              <StatusBadge status={event.status} />
-            )}
+      <div className="detail-hero">
+        <EventArt event={event} size="hero">
+          <div className="detail-hero-info">
+            <div className="chips" style={{ alignItems: 'center' }}>
+              <CategoryTag category={event.category} />
+              {event.status === 'published' ? (
+                <span className={`badge ${event.registrationOpen ? 'badge-published' : 'badge-draft'}`}>{registrationText(event)}</span>
+              ) : (
+                <StatusBadge status={event.status} />
+              )}
+            </div>
+            <h1>{event.title}</h1>
+            <p className="host host-light">
+              <Avatar name={event.organizer.name} size={28} />
+              <span>Organized by {event.organizer.name}</span>
+            </p>
+            <p className="trending-meta">
+              <span>
+                <Icon name="calendar" size={16} /> {formatRange(event.startsAt, event.endsAt)}
+              </span>
+              <span>
+                <Icon name="users" size={16} /> {entryText(event)}
+              </span>
+              {event.prizePool > 0 && (
+                <span>
+                  <Icon name="trophy" size={16} /> {money(event.prizePool)} prize pool
+                </span>
+              )}
+            </p>
           </div>
-          <h1 style={{ fontSize: 36 }}>{event.title}</h1>
-          <p className="page-sub" style={{ fontSize: 15 }}>
-            Organized by {event.organizer.name}
-          </p>
-        </div>
+        </EventArt>
       </div>
 
       <div className="columns">
