@@ -528,3 +528,7 @@ Your decisions from the chat, built:
   - The full server run (372 tests) hit Neon connection drops (`ECONNRESET`, "Connection terminated due to connection timeout") partway through.
   - Every file that failed was rerun on a freshly reset test database, and all passed: registration + payment 45/45, live 8/8, judging, event and chat green.
   - The other files passed in the full run.
+
+## 2026-12-09 — Module 7 merged into `main`
+
+- `feature/module-7-live` merged with `--no-ff` and pushed. `main` is the same tree as the tested branch (client 102/102 re-confirmed on the branch just before merging). Modules 4–7 are done.
