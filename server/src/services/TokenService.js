@@ -11,18 +11,19 @@ class TokenService {
     this.#expiresIn = expiresIn;
   }
 
-  issue(user) {
-    return jwt.sign({ sub: String(user.getId()), role: user.getRole() }, this.#secret, {
-      expiresIn: this.#expiresIn,
-      algorithm: 'HS256',
-    });
+  // purpose 'session' is the login token; 'live' is the 60-second token for
+  // opening the live stream (Module 7), which the API refuses as a login.
+  issue(user, { purpose = 'session', expiresIn = this.#expiresIn } = {}) {
+    const claims = { sub: String(user.getId()), role: user.getRole() };
+    if (purpose !== 'session') claims.purpose = purpose;
+    return jwt.sign(claims, this.#secret, { expiresIn, algorithm: 'HS256' });
   }
 
   // Returns { userId, role } or throws AuthError (FR-UM-09).
   verify(token) {
     try {
       const payload = jwt.verify(token, this.#secret, { algorithms: ['HS256'] });
-      return { userId: Number(payload.sub), role: payload.role };
+      return { userId: Number(payload.sub), role: payload.role, purpose: payload.purpose ?? 'session' };
     } catch (err) {
       if (err.name === 'TokenExpiredError') {
         throw new AuthError('Your session has expired. Please log in again.', { reason: 'TOKEN_EXPIRED' });

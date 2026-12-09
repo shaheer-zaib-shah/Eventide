@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { eventsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
+import { useLiveRefresh } from '../live/useLive';
+import { useAuth } from '../context/AuthContext';
 import { CategoryTag, PlacesMeter } from '../components/eventUi';
 import { ErrorAlert } from '../components/ui';
 import { CATEGORIES, entryText, formatRange, money, registrationText, venueText } from '../lib/eventFormat';
@@ -22,8 +24,10 @@ export function BrowseEventsPage() {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const { data, error, loading } = useApi(() => eventsApi.browse({ category, q, page, pageSize: PAGE_SIZE }), [category, q, page]);
+  const { data, error, loading, reload } = useApi(() => eventsApi.browse({ category, q, page, pageSize: PAGE_SIZE }), [category, q, page]);
   const events = data?.events ?? [];
+  const { user } = useAuth();
+  useLiveRefresh(user ? events.map((e) => `event:${e.id}`) : [], reload);
   const total = data?.total ?? 0;
 
   function pick(value) {

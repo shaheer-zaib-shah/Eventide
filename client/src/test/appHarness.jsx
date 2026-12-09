@@ -46,6 +46,7 @@ export function loggedInAs(user, extra = {}, menu = []) {
   return mockApi({
     'GET /settings': () => [200, { settings: { seatHoldHours: 48 } }],
     'GET /users/me': () => [200, { user, dashboard: { title: `${user.role} dashboard`, menu } }],
+    'GET /notifications': () => [200, { notifications: [], unread: 0 }],
     ...extra,
   });
 }

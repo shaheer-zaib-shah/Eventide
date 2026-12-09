@@ -6,6 +6,8 @@ import { Link, useParams } from 'react-router';
 import { eventsApi, judgingApi } from '../api/eventsApi';
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
+import { useLiveRefresh } from '../live/useLive';
+import { LiveBadge } from '../components/LiveBadge';
 import { BackLink, CategoryTag, PlacesMeter, StatusBadge } from '../components/eventUi';
 import { ErrorAlert } from '../components/ui';
 import { RegisterPanel } from '../components/RegisterPanel';
@@ -112,6 +114,7 @@ export function EventDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const { data, error, loading, reload } = useApi(() => eventsApi.get(id), id);
+  const liveStatus = useLiveRefresh(user ? [`event:${id}`] : [], reload);
   const event = data?.event;
   const back = user?.role === 'organizer' ? { to: '/organizer/events', label: 'My events' } : { to: '/events', label: 'All events' };
 
@@ -168,7 +171,9 @@ export function EventDetailsPage() {
               </div>
               <div>
                 <dt>Places</dt>
-                <dd>{event.entriesLeft} of {event.maxEntries} left</dd>
+                <dd>
+                  {event.entriesLeft} of {event.maxEntries} left <LiveBadge status={liveStatus} />
+                </dd>
               </div>
               <div>
                 <dt>Registration fee</dt>

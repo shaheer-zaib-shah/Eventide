@@ -403,3 +403,26 @@ input.visually-hidden:focus-visible + * , .drop:focus-within { outline: 3px soli
   .chat-sidebar, .chat-members { max-width: none; }
   .chat-thread { max-height: none; }
 }
+
+/* ---- Module 7: live updates and notifications ------------------------------- */
+.bell { position: relative; }
+.bell-button { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--navy-border); border-radius: var(--radius); background: transparent; color: var(--on-navy); cursor: pointer; }
+.bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--amber); color: var(--navy); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.bell-panel { position: absolute; z-index: 20; top: 52px; right: 0; width: 380px; max-width: calc(100vw - 32px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(23, 25, 46, 0.18); }
+.bell-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.bell-head h2 { margin: 0; font-family: var(--font-head); font-size: 17px; }
+.bell-read-all { min-height: 36px; border: 0; background: transparent; color: var(--link); font: inherit; font-size: 14px; cursor: pointer; }
+.bell-empty { margin: 0; padding: 16px; color: var(--muted); font-size: 14px; }
+.bell-list { margin: 0; padding: 0; list-style: none; max-height: 420px; overflow-y: auto; }
+.bell-list li { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+.bell-list li.is-unread { background: #faf6ec; }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 999px; background: transparent; }
+.is-unread .bell-dot { background: var(--amber); }
+.bell-list a { display: flex; flex-direction: column; gap: 2px; color: var(--ink); text-decoration: none; }
+.bell-title { font-size: 14px; font-weight: 500; }
+.is-unread .bell-title { font-weight: 600; }
+.bell-body { font-size: 13px; color: var(--muted); }
+.bell-time { font-size: 12px; color: var(--hint); }
+.live-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--success); vertical-align: middle; }
+.live-badge::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+.live-paused { margin-bottom: 16px; }

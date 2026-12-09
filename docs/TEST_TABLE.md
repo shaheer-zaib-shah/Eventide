@@ -239,3 +239,22 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T6-11 | FR-CHAT-10 (unread) | New message while the chat is closed; open it | Unread count +1 each; own messages not counted; 0 after opening | as expected | Pass | `routes/chatRoutes.test.js` |
 | T6-12 | DB rules | Blank or 1001-char text; message in draft/completed event; edit or restore a message; delete without `deleted_by` | Refused by `chat_messages_body_length`, varchar limit, `chat_messages_event_published`, `chat_messages_read_only`, `chat_messages_immutable`, `chat_messages_deleted_pair` | as expected | Pass | `database/schema/060_chat.test.js` |
 | T6-13 | UI | Badges and removed messages; send trims and clears; 429 disables Send; read-only note; 403 explains; organizer removes after confirming; older messages load | As specified | as expected | Pass | `pages/ChatPage.test.jsx`, `lib/chatFormat.test.js` |
+
+## Module 7 — Live Updates and Notifications (run 2026-12-09: server 372 tests, all files passing — see log; client 102/102 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T7-01 | SDS 3.4 | Subscriber on a channel; publish; publish on another channel; connection closed | Receives `event: <type>` frames for its channels only; nothing after closing | as expected | Pass | `live/LiveUpdateHub.test.js` |
+| T7-02 | SDS 3.4 heartbeat | Open stream for 25 s | One `: ping` comment per stream every 25 s; stops when nobody listens | as expected | Pass | `live/LiveUpdateHub.test.js` |
+| T7-03 | Stream access | No token; a login token on /api/live; a stream token on the API; unknown channel; another user's channel; chat of an event you are not in | 401; 401; 401; 400; 403; 403 "You can chat only in events you are confirmed in." | as expected | Pass | `routes/liveRoutes.test.js`, `LiveService.test.js` |
+| T7-04 | FR-LIVE-02 | Browser A watches an event; browser B registers | A receives `seats` | as expected | Pass | `routes/liveRoutes.test.js` |
+| T7-05 | FR-LIVE-01 | Leaderboard open; judge saves a score | Viewer receives `leaderboard` and re-fetches | as expected | Pass | `routes/liveRoutes.test.js` |
+| T7-06 | FR-CHAT-03 | Chat open; organizer sends a message | Member receives `chat` with the message ID | as expected | Pass | `routes/liveRoutes.test.js` |
+| T7-07 | FR-LIVE-03 | Organizer verifies a payment | Payer's stream gets `notification`; bell unread +1 "Payment verified"; organizer was told "New payment to verify" | as expected | Pass | `routes/liveRoutes.test.js` |
+| T7-08 | FR-LIVE-03 | Payment rejected; free registration; seat hold expires; round moved; results published | "Payment rejected" with the reason; "Registration confirmed"; "Registration expired"; "Schedule changed: …"; "Results published: …" | as expected | Pass | `routes/liveRoutes.test.js` |
+| T7-09 | FR-LIVE-03 | Mark one read; another user's notification; mark all read | Unread −1; 404; 0 | as expected | Pass | `routes/liveRoutes.test.js`, `NotificationService.test.js` |
+| T7-10 | Robustness | Saving a notification fails | Logged; the payment / registration action still succeeds | as expected | Pass | `NotificationService.test.js` |
+| T7-11 | FR-LIVE-04 | Stream errors 3 times; server back | Reconnects with a fresh token each time; "paused" after the 3rd, retries every 15 s; "live" again on reconnect | as expected | Pass | `live/liveClient.test.js` |
+| T7-12 | FR-LIVE-04 UI | 3 failures, then a reconnect | "Live updates paused." shown, then removed | as expected | Pass | `components/NotificationBell.test.jsx` |
+| T7-13 | UI: bell | Unread count; panel; mark all read; open a notification; empty | As specified | as expected | Pass | `components/NotificationBell.test.jsx` |
+| T7-14 | DB rules | Blank title; unknown kind; link outside the app | Refused by `notifications_title_not_blank`, the enum, `notifications_link_internal` | as expected | Pass | `database/schema/070_notifications.test.js` |

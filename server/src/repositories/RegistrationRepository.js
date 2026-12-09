@@ -175,10 +175,18 @@ class RegistrationRepository extends BaseRepository {
     return rows.length;
   }
 
-  // FR-REG-06: [{ eventId, expired }] for events that lost held seats.
+  // FR-REG-06 (fn_expire_holds_list in 070_notifications.sql): returns which
+  // registrations expired so their members can be told (Module 7).
   async expireHolds(client = null) {
-    const rows = await this.query('SELECT event_id, expired_count FROM fn_expire_holds()', [], client);
-    return rows.map((r) => ({ eventId: r.event_id, expired: r.expired_count }));
+    const rows = await this.query('SELECT registration_id, event_id, event_title AS title FROM fn_expire_holds_list()', [], client);
+    const byEvent = new Map();
+    for (const r of rows) {
+      if (!byEvent.has(r.event_id)) byEvent.set(r.event_id, { eventId: r.event_id, eventTitle: r.title, expired: 0, registrationIds: [] });
+      const entry = byEvent.get(r.event_id);
+      entry.expired += 1;
+      entry.registrationIds.push(r.registration_id);
+    }
+    return [...byEvent.values()];
   }
 
   // ---- helpers ----------------------------------------------------------------------

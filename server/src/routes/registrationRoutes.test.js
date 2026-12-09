@@ -215,7 +215,7 @@ describe('seat holds expire (FR-REG-06)', () => {
     await db.query(`UPDATE registrations SET hold_expires_at = now() - interval '1 minute' WHERE registration_id = $1`, [body.registration.id]);
 
     const expired = await container.services.registrationService.expireHolds();
-    expect(expired).toEqual(expect.arrayContaining([{ eventId: event.id, expired: 1 }]));
+    expect(expired).toEqual(expect.arrayContaining([expect.objectContaining({ eventId: event.id, expired: 1 })]));
     const mine = await request(app).get('/api/registrations/mine').set(auth(p.token));
     expect(mine.body.registrations[0].status).toBe('expired');
     expect(await seatsLeft(event.id)).toBe(1);
