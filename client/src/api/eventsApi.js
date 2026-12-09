@@ -67,3 +67,12 @@ export const judgingApi = {
   winners: (eventId) => api.get(`/events/${eventId}/winners`),
   results: (registrationId) => api.get(`/registrations/${registrationId}/results`),
 };
+
+// Module 6 — event chat
+export const chatApi = {
+  chats: () => api.get('/chats'),
+  messages: (eventId, before = null) => api.get(`/events/${eventId}/chat${before ? `?before=${before}` : ''}`),
+  members: (eventId) => api.get(`/events/${eventId}/chat/members`),
+  send: (eventId, body) => api.post(`/events/${eventId}/chat`, { body }),
+  remove: (messageId) => api.delete(`/chat/${messageId}`),
+};

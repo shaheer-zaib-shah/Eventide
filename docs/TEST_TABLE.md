@@ -221,3 +221,21 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T5-13 | UI: Score teams | Saved marks and total shown; mark 12 flagged and not sent; full sheet saved with feedback; published round read-only | As specified | as expected | Pass | `pages/ScoreTeamsPage.test.jsx`, `lib/judgingFormat.test.js` |
 | T5-14 | UI: Judges | Progress shown; a judge who scored has no Remove; assign; publish asks first, warns about unscored entries, locks | As specified | as expected | Pass | `pages/JudgesPage.test.jsx` |
 | T5-15 | UI: Leaderboards and results | Podium and shared ranks; draft banner for staff; nothing published; own results with winner banner | As specified | as expected | Pass | `pages/LeaderboardsPage.test.jsx`, `pages/ResultsPage.test.jsx` |
+
+## Module 6 — Event Chat (run 2026-12-09: server 350/350, client 92/92 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T6-01 | FR-CHAT-02, BR-15 | Confirmed participant, own organizer, assigned judge, admin open the chat; another organizer; no token | 200 each; 403 "You can chat only in events you are confirmed in."; 401 | as expected | Pass | `routes/chatRoutes.test.js`, `ChatService.test.js` |
+| T6-02 | FR-CHAT-02 | Pending-payment participant opens chat; after verification | 403; 200 | as expected | Pass | `routes/chatRoutes.test.js` |
+| T6-03 | FR-CHAT-01 | Open the chat of a draft event | 422 "The chat opens when the event is published." | as expected | Pass | `routes/chatRoutes.test.js`, `060_chat.test.js` |
+| T6-04 | FR-CHAT-03 | Empty message; 1001 characters; valid message | 400; 400; 201, the other member sees it | as expected | Pass | `routes/chatRoutes.test.js`, `models/chat/ChatMessage.test.js` |
+| T6-05 | FR-CHAT-04 | Event with 120 messages: open, then scroll up | First 50 (71–120) with "more"; next 50 (21–70) | as expected | Pass | `routes/chatRoutes.test.js`, `ChatService.test.js` |
+| T6-06 | FR-CHAT-05 | Organizer and judge messages; participant in a team | ORGANIZER / JUDGE badges; team name shown | as expected | Pass | `ChatMessage.test.js`, `pages/ChatPage.test.jsx` |
+| T6-07 | FR-CHAT-06, FR-CHAT-07 | Participant deletes another's message; organizer deletes it; sender deletes own | 403; everyone sees "Message removed", the row keeps its text and `deleted_by` | as expected | Pass | `routes/chatRoutes.test.js` |
+| T6-08 | FR-CHAT-08 | 6th message in 10 s | 429 "You are sending messages too fast"; other members unaffected; allowed after the window | as expected | Pass | `routes/chatRoutes.test.js`, `ChatService.test.js` |
+| T6-09 | FR-CHAT-09 | Send in a completed / cancelled event | 422 "This chat is read-only"; history still readable | as expected | Pass | `routes/chatRoutes.test.js`, `060_chat.test.js` |
+| T6-10 | FR-CHAT-10 (plain text) | Send `<script>alert(1)</script>` | Stored and shown literally, never run | as expected | Pass | `routes/chatRoutes.test.js`, `pages/ChatPage.test.jsx` |
+| T6-11 | FR-CHAT-10 (unread) | New message while the chat is closed; open it | Unread count +1 each; own messages not counted; 0 after opening | as expected | Pass | `routes/chatRoutes.test.js` |
+| T6-12 | DB rules | Blank or 1001-char text; message in draft/completed event; edit or restore a message; delete without `deleted_by` | Refused by `chat_messages_body_length`, varchar limit, `chat_messages_event_published`, `chat_messages_read_only`, `chat_messages_immutable`, `chat_messages_deleted_pair` | as expected | Pass | `database/schema/060_chat.test.js` |
+| T6-13 | UI | Badges and removed messages; send trims and clears; 429 disables Send; read-only note; 403 explains; organizer removes after confirming; older messages load | As specified | as expected | Pass | `pages/ChatPage.test.jsx`, `lib/chatFormat.test.js` |

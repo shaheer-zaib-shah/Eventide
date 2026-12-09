@@ -32,6 +32,7 @@ import { JudgesPage } from './pages/JudgesPage';
 import { ScoreTeamsPage } from './pages/ScoreTeamsPage';
 import { LeaderboardsPage } from './pages/LeaderboardsPage';
 import { ResultsPage } from './pages/ResultsPage';
+import { ChatPage } from './pages/ChatPage';
 
 function page(element) {
   return <ErrorBoundary>{element}</ErrorBoundary>;
@@ -74,6 +75,7 @@ function OpenPage({ children }) {
 }
 
 const ORGANIZERS = ['organizer', 'admin'];
+const CHAT_ROLES = ['participant', 'organizer', 'judge', 'admin'];
 
 export function App() {
   return (
@@ -127,6 +129,8 @@ export function App() {
         <Route path="/judge/scoring" element={only(['judge'], <ScoreTeamsPage />)} />
         <Route path="/leaderboards" element={page(<LeaderboardsPage />)} />
         <Route path="/participant/registrations/:id/results" element={only(['participant'], <ResultsPage />)} />
+        <Route path="/chat" element={only(CHAT_ROLES, <ChatPage />)} />
+        <Route path="/chat/:eventId" element={only(CHAT_ROLES, <ChatPage />)} />
       </Route>
 
       <Route path="*" element={<CatchAll />} />
