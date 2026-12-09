@@ -572,3 +572,11 @@ Your decisions from the chat, built:
 - **Results:**
   - Server lint clean. Full run 424/425; the one failure (`040_payments.test.js`) was a Neon "Connection terminated due to connection timeout" while creating its test user. That file rerun alone: 5/5.
   - Client 118/118, lint clean.
+
+## 2026-12-10 — Module 8 merged into `main`, together with Fahad's UI redesign
+
+- `feature/module-8-sponsorship` merged with `--no-ff`. Retest on `main`: sponsorship, service and model tests 161/161; client 118/118.
+- Meanwhile Fahad merged PR #2 (`feature/ui-redesign`): the dark glass theme, an icon rail and top bar, a redesigned browse page with cover art, and dashboards for all five roles. Merged `origin/main` into `main`.
+  - One conflict, at the end of `app.css`: kept Fahad's styles (they already cover the Module 7 live badge and paused hint) and rewrote the Module 8 styles with his theme tokens.
+  - After the merge: client 133/133 (lint clean). Server unchanged by the redesign.
+- Pushed `main`.
