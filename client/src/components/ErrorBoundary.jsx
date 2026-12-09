@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component {
       <div role="alert">
         <h1>This page hit a problem</h1>
         <p>Something went wrong while showing this page. Your data is safe.</p>
-        <button type="button" onClick={this.handleReload}>
+        <button type="button" className="btn btn-plain btn-small" onClick={this.handleReload}>
           Reload page
         </button>
       </div>
