@@ -609,3 +609,41 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
   .event-art-hero { min-height: 340px; padding: 20px; }
   .event-art-hero .event-art-icon { display: none; }
 }
+
+/* ---- dashboards ---- */
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.dash-with-side { grid-template-columns: minmax(0, 1fr) 300px; }
+.dash-main { min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+.dash-section { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow-small { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+.link-quiet { font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.link-quiet:hover { color: var(--text); }
+.warn-text { color: var(--warn); font-weight: 600; }
+.stat dt { display: flex; align-items: center; gap: 10px; }
+.stat-icon { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--tone-bg, var(--accent-soft)); color: var(--tone, var(--accent-strong)); }
+.stat::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 999px; background: var(--tone, var(--accent)); opacity: 0.12; filter: blur(20px); }
+.stat-lime { --tone: var(--lime); --tone-bg: rgba(163, 230, 53, 0.14); }
+.stat-amber { --tone: var(--amber); --tone-bg: rgba(251, 191, 36, 0.14); }
+.stat-cyan { --tone: var(--cyan); --tone-bg: rgba(34, 211, 238, 0.14); }
+.stat-pink { --tone: var(--pink); --tone-bg: rgba(244, 114, 182, 0.14); }
+.shortcut-icon { width: 40px; height: 40px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent-strong); }
+.mini-events { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.mini-event { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: var(--radius-lg); background: var(--glass); border: 1px solid var(--glass-border); color: var(--text); text-decoration: none; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); transition: border-color 0.15s, background 0.15s; }
+.mini-event:hover { color: var(--text); border-color: rgba(139, 124, 255, 0.5); background: var(--glass-strong); }
+.event-art-thumb { flex: none; width: 64px; height: 64px; border-radius: 16px; }
+.event-art-thumb .event-art-kind, .event-art-thumb .event-art-pattern { display: none; }
+.event-art-thumb .event-art-icon { right: 50%; transform: translate(50%, -50%); }
+.event-art-thumb .event-art-icon svg { width: 28px; height: 28px; }
+.mini-event-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.mini-event-text strong { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-panel { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--radius-xl); }
+.side-panel-head { display: flex; justify-content: space-between; align-items: baseline; }
+.side-panel h2 { font-size: 20px; font-weight: 800; }
+.side-empty { font-size: 14px; color: var(--muted); }
+.side-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.side-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; color: var(--text); text-decoration: none; }
+.side-item:hover { background: var(--glass-strong); color: var(--text); }
+.side-icon { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06); }
+.side-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; color: var(--hint); }
+.side-text strong { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 960px) { .dash-with-side { grid-template-columns: minmax(0, 1fr); } .side-panel { position: static; } }
