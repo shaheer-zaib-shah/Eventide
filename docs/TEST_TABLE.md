@@ -278,3 +278,24 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T8-13 | Refunds | Event cancelled after the sponsorship was paid | Sponsorship cancelled; payment REFUND_PENDING | as expected | Pass | `routes/sponsorshipRoutes.test.js`, `080_sponsorship.test.js` |
 | T8-14 | DB rules | Package ranges; deliverable on a non-active sponsorship; payment item column | Refused by the named constraints | as expected | Pass | `database/schema/080_sponsorship.test.js` |
 | T8-15 | UI | Pay page; admin package editor | Sends `sponsorshipId`, not `registrationId`; edits sent and saved; server field message shown | as expected | Pass | `PaySponsorshipPage.test.jsx`, `AdminPackagesPage.test.jsx` |
+
+## Module 9 — Accommodation and reports (run 2026-12-10: server 491/491, client 155/155 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T9-01 | FR-ACC-01 | Participant with no confirmed registration asks for a room | 422 "You need a confirmed registration…" | as expected | Pass | `routes/accommodationRoutes.test.js`, `090_accommodation.test.js`, `AccommodationService.test.js` |
+| T9-02 | FR-ACC-01 | Confirmed in an event on day D; check-in D-2, check-out D+2, then D-1 to D+1 | 422 on `checkIn`, 422 on `checkOut`, then 201 | as expected | Pass | `routes/accommodationRoutes.test.js`, `AccommodationRequest.test.js`, `090_accommodation.test.js` |
+| T9-03 | FR-ACC-01 | Second request while one is active; withdraw, ask again | 409; then 201 | as expected | Pass | `routes/accommodationRoutes.test.js`, `090_accommodation.test.js` |
+| T9-04 | FR-ACC-02 | Double at Rs 1,200 for 2 nights | Rs 2,400 (server and database agree) | as expected | Pass | `routes/accommodationRoutes.test.js`, `AccommodationRequest.test.js`, `090_accommodation.test.js` |
+| T9-05 | FR-ACC-02 | Admin changes the Single price after a request | The request keeps its price; new requests use the new one | as expected | Pass | `routes/accommodationRoutes.test.js` |
+| T9-06 | FR-ACC-03 | Admin verifies the stay payment (organizer tries first) | Organizer 404; Admin: room of that type and gender given automatically | as expected | Pass | `routes/accommodationRoutes.test.js`, `AccommodationPayment.test.js` |
+| T9-07 | FR-ACC-03 | Only male rooms free; female request paid | WAITLISTED; Admins notified | as expected | Pass | `routes/accommodationRoutes.test.js`, `AccommodationAllocator.test.js`, `AccommodationService.test.js` |
+| T9-08 | FR-ACC-04 | Admin manually adds a 3rd guest to a Double; female guest to a male room | 422 "full"; 422 "other gender" | as expected | Pass | `routes/accommodationRoutes.test.js`, `090_accommodation.test.js` |
+| T9-09 | FR-ACC-05 | Organizer checks a guest in and out (check-out before check-in; other organizer) | 422; 404; after check-out the room has one more free place | as expected | Pass | `routes/accommodationRoutes.test.js`, `090_accommodation.test.js` |
+| T9-10 | FR-ACC-05 | Check-out frees a place while someone of that type waits | The wait-listed guest is placed and told | as expected | Pass | `AccommodationService.test.js` |
+| T9-11 | FR-RPT-01 | Participation report | Totals equal the confirmed registrations in the database | as expected | Pass | `routes/reportRoutes.test.js`, `ReportService.test.js` |
+| T9-12 | FR-RPT-02 | One 3-hour booking | 180 minutes = 25%; only 08:00-20:00 counts | as expected | Pass | `routes/reportRoutes.test.js`, `090_accommodation.test.js` |
+| T9-13 | FR-RPT-03 | Revenue report | Verified total equals the verified payments in the database; pending and refund-pending shown | as expected | Pass | `routes/reportRoutes.test.js`, `ReportService.test.js` |
+| T9-14 | FR-RPT-05 | Organizer exports a report | CSV holds only their own events; formula-like cells made harmless | as expected | Pass | `routes/reportRoutes.test.js`, `Report.test.js` |
+| T9-15 | FR-RPT-04, FR-RPT-05 | Organizer opens occupancy; participant opens reports; bad type or date | 403; 403; 400 | as expected | Pass | `routes/reportRoutes.test.js`, `ReportService.test.js` |
+| T9-16 | UI | Request form, pay page, hostel page, guests page, reports page | Charge worked out live; only fitting rooms offered; check-in/out; chart + table + CSV | as expected | Pass | `AccommodationPage.test.jsx`, `PayStayPage.test.jsx`, `AdminHostelPage.test.jsx`, `OrganizerGuestsPage.test.jsx`, `ReportsPage.test.jsx` |

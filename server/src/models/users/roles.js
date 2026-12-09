@@ -24,6 +24,7 @@ class Admin extends User {
         { label: 'Packages', path: '/admin/packages' },
         { label: 'Settings', path: '/admin/settings' },
         { label: 'Payments', path: '/admin/payments' },
+        { label: 'Hostel', path: '/admin/hostel' },
         { label: 'Reports', path: '/reports' },
         { label: 'All chats', path: '/chat' },
       ],
@@ -68,7 +69,7 @@ class Organizer extends User {
         { label: 'Judges', path: '/organizer/judges' },
         { label: 'Event chat', path: '/chat' },
         { label: 'Sponsors', path: '/organizer/sponsors' },
-        { label: 'Accommodation', path: '/organizer/accommodation' },
+        { label: 'Guests', path: '/organizer/accommodation' },
         { label: 'Reports', path: '/reports' },
       ],
     };

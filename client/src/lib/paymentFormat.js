@@ -16,6 +16,8 @@ export const METHOD_LABEL = Object.fromEntries(PAYMENT_METHODS.map((m) => [m.val
 
 // What a payment was for, in one line.
 export function paymentItem(payment) {
+  const a = payment.accommodation;
+  if (a) return { title: 'Hostel stay', entry: `${a.roomType[0].toUpperCase()}${a.roomType.slice(1)} room, ${a.checkIn} to ${a.checkOut}` };
   const s = payment.sponsorship;
   if (s) return { title: s.eventTitle, entry: `${s.packageName} sponsorship` };
   const r = payment.registration;

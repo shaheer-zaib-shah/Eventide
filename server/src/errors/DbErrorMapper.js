@@ -83,7 +83,23 @@ const CONSTRAINT_MESSAGES = new Map([
   ['sponsorship_deliverables_active', 'Deliverables belong to active sponsorships only.'],
   ['payments_sponsorship_one_verified', 'This sponsorship is already paid and active.'],
   ['payments_sponsorship_one_pending', 'A payment for this sponsorship is already waiting for verification.'],
-  ['payments_item_matches_type', 'A payment pays for exactly one registration or sponsorship.'],
+  ['payments_item_matches_type', 'A payment pays for exactly one registration, sponsorship or hostel stay.'],
+  // Module 9 — accommodation
+  ['rooms_name_key', 'A room with this name already exists.'],
+  ['rooms_capacity_fits_type', 'A Single holds 1 guest, a Double 2 and a Dormitory 3 to 12.'],
+  ['rooms_name_not_blank', 'Give the room a name.'],
+  ['room_type_prices_range', 'A nightly price must be between 0 and 100,000.'],
+  ['accommodation_requests_one_active', 'You already have an active accommodation request. Withdraw it first to make another.'],
+  ['accommodation_requests_needs_confirmed', 'You need a confirmed registration in an event before asking for a room.'],
+  ['accommodation_requests_dates_window', 'Stay from the day before your first event to 12:00 noon the day after your last.'],
+  ['accommodation_requests_dates_order', 'Check-out must be at least one night after check-in.'],
+  ['room_allocations_capacity', 'This room is full on at least one night of the stay.'],
+  ['room_allocations_gender', 'This room is for guests of the other gender.'],
+  ['room_allocations_type', 'This room is not of the requested type.'],
+  ['room_allocations_room_open', 'This room is closed.'],
+  ['room_allocations_out_after_in', 'Only a checked-in guest can check out.'],
+  ['payments_accommodation_one_verified', 'This stay is already paid.'],
+  ['payments_accommodation_one_pending', 'A payment for this stay is already waiting for verification.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".
