@@ -11,6 +11,7 @@ const EventRepository = require('./repositories/EventRepository');
 const RegistrationRepository = require('./repositories/RegistrationRepository');
 const PaymentRepository = require('./repositories/PaymentRepository');
 const JudgingRepository = require('./repositories/JudgingRepository');
+const ChatRepository = require('./repositories/ChatRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
@@ -23,6 +24,7 @@ const EventService = require('./services/EventService');
 const RegistrationService = require('./services/RegistrationService');
 const PaymentService = require('./services/PaymentService');
 const ScoringService = require('./services/ScoringService');
+const ChatService = require('./services/ChatService');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
 const UserController = require('./controllers/UserController');
@@ -31,6 +33,7 @@ const EventController = require('./controllers/EventController');
 const RegistrationController = require('./controllers/RegistrationController');
 const PaymentController = require('./controllers/PaymentController');
 const JudgingController = require('./controllers/JudgingController');
+const ChatController = require('./controllers/ChatController');
 const createFileStore = require('./storage/createFileStore');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
@@ -44,6 +47,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     registrationRepository: new RegistrationRepository(db),
     paymentRepository: new PaymentRepository(db),
     judgingRepository: new JudgingRepository(db),
+    chatRepository: new ChatRepository(db),
   };
 
   const helpers = {
@@ -65,6 +69,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     registrationService: new RegistrationService(deps),
     paymentService: new PaymentService({ ...deps, maxReceiptBytes: config.receiptStorage.maxTotalBytes }),
     scoringService: new ScoringService(deps),
+    chatService: new ChatService(deps),
   };
 
   const controllers = {
@@ -76,6 +81,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     registrationController: new RegistrationController(services),
     paymentController: new PaymentController(services),
     judgingController: new JudgingController(services),
+    chatController: new ChatController(services),
   };
 
   const middleware = {

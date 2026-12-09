@@ -64,6 +64,12 @@ const CONSTRAINT_MESSAGES = new Map([
   ['score_sheets_assignment_id_fkey', 'This judge has already scored entries and cannot be removed.'],
   ['event_rounds_results_locked', 'Published results cannot be withdrawn.'],
   ['event_winners_place_range', 'Winners take places 1 to 3.'],
+  // Module 6 — event chat
+  ['chat_messages_body_length', 'A message must be 1 to 1000 characters.'],
+  ['chat_messages_read_only', 'This chat is read-only'],
+  ['chat_messages_event_published', 'The chat opens when the event is published.'],
+  ['chat_messages_immutable', 'Chat messages cannot be edited.'],
+  ['chat_messages_deleted_pair', 'A removed message must record who removed it.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".
