@@ -4,7 +4,7 @@ const { EventRound, Criterion } = require('../models/events/EventRound');
 
 const EVENT_COLUMNS = `e.event_id, e.organizer_id, u.full_name AS organizer_name, e.title, e.category,
   e.description, e.rules, e.event_type, e.min_team_size, e.max_team_size, e.max_entries, e.fee,
-  e.prize_pool, e.starts_at, e.ends_at, e.status, e.created_at,
+  e.prize_pool, e.payment_details, e.starts_at, e.ends_at, e.status, e.created_at,
   (SELECT min(r.starts_at) FROM event_rounds r WHERE r.event_id = e.event_id) AS first_round_at,
   (SELECT v.name FROM event_rounds r JOIN venues v ON v.venue_id = r.venue_id
     WHERE r.event_id = e.event_id ORDER BY r.round_order LIMIT 1) AS first_venue_name,
@@ -26,6 +26,7 @@ const EDITABLE = new Map([
   ['maxEntries', 'max_entries'],
   ['fee', 'fee'],
   ['prizePool', 'prize_pool'],
+  ['paymentDetails', 'payment_details'],
   ['startsAt', 'starts_at'],
   ['endsAt', 'ends_at'],
 ]);
@@ -47,8 +48,8 @@ class EventRepository extends BaseRepository {
   async create(data, client = null) {
     const rows = await this.query(
       `INSERT INTO events (organizer_id, title, category, description, rules, event_type, min_team_size,
-                           max_team_size, max_entries, fee, prize_pool, starts_at, ends_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+                           max_team_size, max_entries, fee, prize_pool, starts_at, ends_at, payment_details)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING event_id`,
       [
         data.organizerId,
@@ -64,6 +65,7 @@ class EventRepository extends BaseRepository {
         data.prizePool ?? 0,
         data.startsAt,
         data.endsAt,
+        data.paymentDetails ?? '',
       ],
       client
     );

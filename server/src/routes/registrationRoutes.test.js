@@ -41,6 +41,7 @@ async function publishedEvent(overrides = {}, { publish = true, token = organize
     type: 'individual',
     maxEntries: 5,
     fee: 500,
+    paymentDetails: 'JazzCash 0300-1234567',
     prizePool: 0,
     venueId: venue.id,
     startsAt: `${day}T10:00:00+05:00`,

@@ -14,3 +14,10 @@ test('receipt type comes from the bytes; names are made safe', () => {
   expect(Receipt.safeName('../../...', '.pdf')).toBe('receipt.pdf');
 });
 
+
+test('each receipt gets a random storage key with the extension of its real type', () => {
+  const a = Receipt.fromUpload({ originalname: 'a.png', buffer: Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]) });
+  const b = Receipt.fromUpload({ originalname: 'a.png', buffer: Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]) });
+  expect(a.storageKey).toMatch(/^receipts\/[0-9a-f-]{36}\.pdf$/);
+  expect(a.storageKey).not.toBe(b.storageKey);
+});

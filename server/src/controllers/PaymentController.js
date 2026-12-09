@@ -15,8 +15,8 @@ class PaymentController {
 
   // GET /api/registrations/:id/payment (Participant, payer) — UC-06 step 1
   quote = async (req, res) => {
-    const { registration, amount, payments } = await this.#paymentService.quote(req.user, req.params.id);
-    res.json({ registration: registration.toJSON(), amount, payments: payments.map((p) => p.toJSON()) });
+    const { registration, amount, payments, payTo } = await this.#paymentService.quote(req.user, req.params.id);
+    res.json({ registration: registration.toJSON(), amount, payTo, payments: payments.map((p) => p.toJSON()) });
   };
 
   // POST /api/payments (Participant, Sponsor; multipart with optional receipt) — FR-PAY-01, 02
@@ -44,12 +44,13 @@ class PaymentController {
     res.json({ payment: payment.toJSON() });
   };
 
-  // GET /api/payments/:id/receipt — served as a download, never rendered inline.
+  // GET /api/payments/:id/receipt — the screenshot, through the API so access is checked.
   receipt = async (req, res) => {
     const { fileName, mimeType, data } = await this.#paymentService.receipt(req.user, req.params.id);
     res.set('Content-Type', mimeType);
     res.set('Content-Disposition', `attachment; filename="${fileName}"`);
     res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Cache-Control', 'private, max-age=300');
     res.send(data);
   };
 

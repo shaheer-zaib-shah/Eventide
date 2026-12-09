@@ -5,16 +5,23 @@
 const RegistrationPayment = require('../models/payments/RegistrationPayment');
 const Registration = require('../models/registrations/Registration');
 const P = require('../models/users/permissions');
-const { NotFoundError, ForbiddenError, ConflictError, RuleViolationError } = require('../errors');
+const { NotFoundError, ForbiddenError, ConflictError, RuleViolationError, ValidationError } = require('../errors');
 
 class PaymentService {
   #payments;
   #registrations;
   #services;
+  #files;
+  #maxReceiptBytes;
 
-  constructor({ paymentRepository, registrationRepository }) {
+  #events;
+
+  constructor({ paymentRepository, registrationRepository, eventRepository = null, fileStore, maxReceiptBytes = 100 * 1024 * 1024 }) {
     this.#payments = paymentRepository;
+    this.#events = eventRepository;
     this.#registrations = registrationRepository;
+    this.#files = fileStore;
+    this.#maxReceiptBytes = maxReceiptBytes;
     // What Payment.onVerified may use to switch on the item it pays for.
     this.#services = { registrationRepository };
   }
@@ -26,17 +33,22 @@ class PaymentService {
   async quote(user, registrationId) {
     const registration = await this.#payableRegistration(user, registrationId);
     const payments = (await this.#payments.forRegistrations([registration.id])).get(registration.id) ?? [];
-    return { registration, amount: RegistrationPayment.calculateAmount(registration), payments };
+    // Where to send the money: the organizer's accounts from the event.
+    const event = await this.#events?.findById(registration.eventId);
+    const payTo = { organizerName: event?.toSummaryJSON().organizer.name ?? null, paymentDetails: event?.paymentDetails ?? '' };
+    return { registration, amount: RegistrationPayment.calculateAmount(registration), payments, payTo };
   }
 
   /**
    * FR-PAY-01, FR-PAY-02, FR-PAY-07. The amount is always computed here; any
-   * amount in the request is not even read.
+   * amount in the request is not even read. A screenshot of the transaction is
+   * required: the organizer checks it against their statement.
    * @param {{ registrationId: number, method: string, transactionRef: string }} data
    * @param {import('../models/payments/Receipt') | null} receipt
    */
   async submit(user, { registrationId, method, transactionRef }, receipt = null) {
     if (!user.can(P.PAYMENT_SUBMIT)) throw new ForbiddenError('Only participants and sponsors submit payments.');
+    if (!receipt) throw new ValidationError('receipt: attach a screenshot of the transaction', { field: 'receipt' });
     await this.#registrations.expireHolds(); // a hold that ran out is expired before we look
     const registration = await this.#payableRegistration(user, registrationId);
 
@@ -51,7 +63,10 @@ class PaymentService {
       if (await this.#payments.refExists(transactionRef, client)) {
         throw new ConflictError('This transaction reference has already been used.', { field: 'transactionRef' });
       }
-      return this.#payments.create(
+      if ((await this.#payments.receiptBytesUsed(client)) + receipt.size > this.#maxReceiptBytes) {
+        throw new RuleViolationError('Screenshot storage is full. Ask the Admin to free some space.', { field: 'receipt' });
+      }
+      const id = await this.#payments.create(
         {
           payerId: user.getId(),
           type: 'registration',
@@ -63,8 +78,15 @@ class PaymentService {
         receipt,
         client
       );
+      // Stored before COMMIT: if storage fails, no payment row is left without its file.
+      await this.#files.put(receipt.storageKey, receipt.data, receipt.mimeType);
+      return id;
+    }).catch(async (err) => {
+      // The file may be stored while COMMIT failed: remove it so nothing is orphaned.
+      await this.#files.remove(receipt.storageKey).catch(() => {});
+      throw err;
     });
-    // The organizer is told live once notifications arrive (Module 5).
+    // The organizer is told live once notifications arrive (Module 7).
     return this.#payments.findById(paymentId);
   }
 
@@ -108,8 +130,9 @@ class PaymentService {
   async receipt(user, paymentId) {
     const payment = await this.findOne(user, paymentId);
     const receipt = payment.hasReceipt ? await this.#payments.receiptOf(payment.id) : null;
-    if (!receipt) throw new NotFoundError('This payment has no receipt.');
-    return receipt;
+    const data = receipt ? await this.#files.get(receipt.storageKey) : null;
+    if (!data) throw new NotFoundError('This payment has no screenshot.');
+    return { fileName: receipt.fileName, mimeType: receipt.mimeType, data };
   }
 
   // ---- helpers ----------------------------------------------------------------------
@@ -126,7 +149,7 @@ class PaymentService {
       const payment = await this.#payments.findById(paymentId, client, { lock: true });
       return change(payment, client);
     });
-    // The payer is told live once notifications arrive (Module 5).
+    // The payer is told live once notifications arrive (Module 7).
     return { payment: await this.#payments.findById(paymentId), outcome };
   }
 

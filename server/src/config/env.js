@@ -26,6 +26,19 @@ const config = Object.freeze({
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   // Time zone used to show times in messages and to cut the venue timeline into days.
   timeZone: process.env.TZ || 'Asia/Karachi',
+  // Payment screenshots (Module 4). "s3": an S3-compatible bucket (Neon Object
+  // Storage now, AWS S3 later: only these variables change). "local": a folder,
+  // used by the automated tests and when no bucket is set up.
+  receiptStorage: {
+    driver: process.env.RECEIPT_STORAGE === 's3' ? 's3' : 'local',
+    bucket: process.env.S3_BUCKET || null,
+    region: process.env.AWS_REGION || null,
+    // Set for Neon (and other S3-compatible services); left empty for AWS itself.
+    endpoint: process.env.AWS_ENDPOINT_URL_S3 || null,
+    localDir: process.env.RECEIPT_DIR || path.join(__dirname, '..', '..', 'uploads', 'receipts'),
+    // FR-PAY-02 allows 2 MB a file; this caps all receipts together (free storage tiers).
+    maxTotalBytes: (Number(process.env.RECEIPT_MAX_TOTAL_MB) || 100) * 1024 * 1024,
+  },
 });
 
 module.exports = config;

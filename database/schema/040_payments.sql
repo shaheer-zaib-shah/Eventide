@@ -8,6 +8,10 @@
 -- columns in their own modules.
 -- =============================================================================
 
+-- Where participants send an event's fee: the accounts its organizer checks
+-- when verifying. Required to publish a paid event (EventService).
+ALTER TABLE events ADD COLUMN payment_details VARCHAR(500) NOT NULL DEFAULT '';
+
 CREATE TYPE payment_type   AS ENUM ('registration', 'sponsorship', 'accommodation');
 CREATE TYPE payment_method AS ENUM ('bank_transfer', 'jazzcash', 'easypaisa');
 CREATE TYPE payment_status AS ENUM ('pending', 'verified', 'rejected', 'refund_pending');
@@ -51,18 +55,22 @@ BEFORE UPDATE ON payments
 FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
 
 -- -----------------------------------------------------------------------------
--- payment_receipts (FR-PAY-02): the optional receipt, JPG, PNG or PDF up to
--- 2 MB. Kept in the database so it follows the payment (and Neon branches).
+-- payment_receipts (FR-PAY-02): the screenshot of the transaction, JPG, PNG or
+-- PDF up to 2 MB. Eventide requires one with every payment (decided with the
+-- client; the SRS made it optional). The file itself is in object storage
+-- (server/src/storage); this row says where and what it is.
 -- -----------------------------------------------------------------------------
 CREATE TABLE payment_receipts (
-  payment_id INT          PRIMARY KEY REFERENCES payments (payment_id) ON DELETE CASCADE,
-  file_name  VARCHAR(120) NOT NULL,
-  mime_type  VARCHAR(40)  NOT NULL,
-  size_bytes INT          NOT NULL,
-  data       BYTEA        NOT NULL,
+  payment_id  INT          PRIMARY KEY REFERENCES payments (payment_id) ON DELETE CASCADE,
+  storage_key VARCHAR(120) NOT NULL,
+  file_name   VARCHAR(120) NOT NULL,
+  mime_type   VARCHAR(40)  NOT NULL,
+  size_bytes  INT          NOT NULL,
+  created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
 
+  CONSTRAINT payment_receipts_key UNIQUE (storage_key),
   CONSTRAINT payment_receipts_type CHECK (mime_type IN ('image/jpeg', 'image/png', 'application/pdf')),
-  CONSTRAINT payment_receipts_size CHECK (size_bytes BETWEEN 1 AND 2097152 AND size_bytes = octet_length(data))
+  CONSTRAINT payment_receipts_size CHECK (size_bytes BETWEEN 1 AND 2097152)
 );
 
 -- -----------------------------------------------------------------------------

@@ -1,6 +1,9 @@
 // Shared helpers for API tests on the Neon "test" branch.
+const os = require('os');
+const path = require('path');
 const request = require('supertest');
 const buildContainer = require('../src/container');
+const LocalFileStore = require('../src/storage/LocalFileStore');
 const createApp = require('../src/app');
 
 let counter = 0;
@@ -11,8 +14,11 @@ function uniqueEmail(prefix = 'user') {
   return `${prefix}.${process.pid}.${Date.now()}.${counter}@test.pk`;
 }
 
+// Screenshots go to a temporary folder, never to the real bucket.
+const TEST_FILES_DIR = path.join(os.tmpdir(), 'eventide-test-receipts');
+
 function buildTestApp() {
-  const container = buildContainer();
+  const container = buildContainer({ fileStore: new LocalFileStore({ dir: TEST_FILES_DIR }) });
   return { app: createApp(container), container };
 }
 

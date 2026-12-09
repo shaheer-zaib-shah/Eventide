@@ -52,9 +52,9 @@ function Done({ registration, warning, fresh }) {
         </div>
       )}
       {pending && (
-        <button type="button" className="btn btn-amber" disabled>
-          Payment opens soon
-        </button>
+        <Link to={`/payments/registrations/${registration.id}`} className="btn btn-amber">
+          Pay now
+        </Link>
       )}
       <Link to="/participant/registrations" style={{ textAlign: 'center', fontSize: 14, fontWeight: 600 }}>
         See it in My registrations

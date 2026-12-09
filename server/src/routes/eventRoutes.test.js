@@ -40,6 +40,7 @@ const eventData = (venueId, overrides = {}) => ({
   maxEntries: 20,
   fee: 1500,
   prizePool: 50000,
+  paymentDetails: 'JazzCash 0300-1234567 (Sana Malik)',
   venueId,
   startsAt: h.at(DAY, '09:00'),
   endsAt: h.at(DAY, '12:00'),
@@ -104,6 +105,31 @@ describe('venues (FR-EV-08)', () => {
     const ok = await request(app).patch(`/api/venues/${venue.id}`).set(auth(admin)).send({ capacity: 60 });
     expect(ok.status).toBe(200);
     expect(ok.body.venue.capacity).toBe(60);
+  });
+});
+
+describe('payment details (Module 4)', () => {
+  test('a paid event without payment details cannot be published; with them they show on the event', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id, { paymentDetails: '' }));
+    const refused = await request(app).patch(`/api/events/${body.event.id}/status`).set(auth(organizer.token)).send({ status: 'published' });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toMatchObject({ details: { field: 'paymentDetails' } });
+
+    const edited = await request(app).patch(`/api/events/${body.event.id}`).set(auth(organizer.token)).send({ paymentDetails: 'EasyPaisa 0345-7654321' });
+    expect(edited.status).toBe(200);
+    expect((await request(app).patch(`/api/events/${body.event.id}/status`).set(auth(organizer.token)).send({ status: 'published' })).status).toBe(200);
+    const shown = await request(app).get(`/api/events/${body.event.id}`);
+    expect(shown.body.event.paymentDetails).toBe('EasyPaisa 0345-7654321');
+
+    const cleared = await request(app).patch(`/api/events/${body.event.id}`).set(auth(organizer.token)).send({ paymentDetails: '' });
+    expect(cleared.status).toBe(422);
+  });
+
+  test('a free event is published without payment details', async () => {
+    const venue = await h.newVenue(app, admin);
+    const { body } = await createEvent(organizer.token, eventData(venue.id, { fee: 0, paymentDetails: '' }));
+    expect((await request(app).patch(`/api/events/${body.event.id}/status`).set(auth(organizer.token)).send({ status: 'published' })).status).toBe(200);
   });
 });
 

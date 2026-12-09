@@ -50,6 +50,7 @@ const CONSTRAINT_MESSAGES = new Map([
   ['payments_reason_when_rejected', 'A rejection needs a reason.'],
   ['payment_receipts_type', 'The receipt must be a JPG, PNG or PDF file.'],
   ['payment_receipts_size', 'The receipt must be at most 2 MB.'],
+  ['payment_receipts_key', 'This screenshot is already stored for another payment.'],
 ]);
 
 // Node/pg network failures that mean "database unreachable".

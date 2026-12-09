@@ -192,3 +192,12 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T4-15 | FR-PAY-06 | Organizer list; Admin filter by status, type, event, dates; payer history; bad filter | Own events only; filtered rows and total; own payments; participant 403; 400 | as expected | Pass | `api/payments` |
 | T4-16 | DB rules | Duplicate ref, second verified/pending, reject without reason, negative amount, bad receipt type/size | Each refused by its named constraint | as expected | Pass | `db/payments` |
 | T4-17 | Models | Abstract Payment, state changes, reviewer rules, receipt bytes and names, factory | As specified | as expected | Pass | `unit/payments` |
+| T4-18 | FR-PAY-02 (changed) | Pay without a screenshot | 400 `receipt: attach a screenshot of the transaction` | as expected | Pass | `routes/paymentRoutes.test.js` |
+| T4-19 | Payment details | Publish a paid event with no payment details; add them; clear them later; free event | 422 field `paymentDetails`; published; 422; free publishes | as expected | Pass | `routes/eventRoutes.test.js` |
+| T4-20 | FR-PAY-01 | Quote a registration | Amount plus the organizer's name and payment details | as expected | Pass | `routes/paymentRoutes.test.js` |
+| T4-21 | Storage | Screenshot stored under a random key; storage cap reached; saving fails after the upload; second payment while one waits | Stored; 422 and nothing stored; file removed; 409 and nothing stored | as expected | Pass | `services/PaymentService.test.js` |
+| T4-22 | Storage | Local folder and S3 stores: put/get/remove, missing file, bad key, no bucket | Bytes back; null; refused; setup error | as expected | Pass | `storage/LocalFileStore.test.js`, `storage/S3FileStore.test.js` |
+| T4-23 | DB rules | Receipt row: bad type, over 2 MB, same storage key twice | Refused by `payment_receipts_type`, `_size`, `_key` | as expected | Pass | `database/schema/040_payments.test.js` |
+| T4-24 | UI: Pay | Amount and payment details shown; reference and screenshot required; no amount sent; reused reference; rejected reason; waiting state | As specified | as expected | Pass | `pages/PayPage.test.jsx` |
+| T4-25 | UI: Verify | Pending first; screenshot inline; verify confirms; reject needs a reason; Admin type filter | As specified | as expected | Pass | `pages/VerifyPaymentsPage.test.jsx` |
+| T4-26 | UI: History | Reasons and refund notes; Pay now only when nothing is being checked; status filter | As specified | as expected | Pass | `pages/MyPaymentsPage.test.jsx` |
