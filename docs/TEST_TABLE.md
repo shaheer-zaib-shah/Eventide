@@ -171,7 +171,7 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T3-31 | FR-REG-08 (UI) | Organizer Registrations: picker, counts, status chip, other event | Drafts not offered; counts of active entries and people; filter; individual event lists e-mails | as expected | Pass | client `registrations` |
 | T3-32 | FR-REG-08 CSV (UI) | Export CSV | File downloaded with the server's file name | as expected | Pass | client `registrations` |
 
-## Module 4 — Payments and Finance (server; run 2026-12-09: server 271/271 passed)
+## Module 4 — Payments and Finance (run 2026-12-09: server 284/284, client 71/71 passed)
 
 | ID | Requirement | Input | Expected | Actual | Result | Test file |
 |----|-------------|-------|----------|--------|--------|-----------|
@@ -201,3 +201,23 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T4-24 | UI: Pay | Amount and payment details shown; reference and screenshot required; no amount sent; reused reference; rejected reason; waiting state | As specified | as expected | Pass | `pages/PayPage.test.jsx` |
 | T4-25 | UI: Verify | Pending first; screenshot inline; verify confirms; reject needs a reason; Admin type filter | As specified | as expected | Pass | `pages/VerifyPaymentsPage.test.jsx` |
 | T4-26 | UI: History | Reasons and refund notes; Pay now only when nothing is being checked; status filter | As specified | as expected | Pass | `pages/MyPaymentsPage.test.jsx` |
+
+## Module 5 — Judge and Evaluation (run 2026-12-09: server 314/314, client 82/82 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T5-01 | FR-JDG-01 | Organizer assigns a judge; same judge again; an organizer account; another organizer; a participant | 201 with the judge listed; 409; 422; 403; 403 | as expected | Pass | `routes/judgingRoutes.test.js` |
+| T5-02 | FR-JDG-02 | Judge opens assigned rounds and the score sheet; an unassigned judge opens it or scores | Only assigned rounds, only confirmed entries; 403 | as expected | Pass | `routes/judgingRoutes.test.js` |
+| T5-03 | FR-JDG-03, UC-08 3a | Mark 12 out of 10; a missing mark; 3 decimals | 400 naming the criterion ("Idea: marks must be between 0 and 10", "Demo: enter a mark") | as expected | Pass | `routes/judgingRoutes.test.js`, `models/judging/ScoreSheet.test.js` |
+| T5-04 | FR-JDG-03 | Save a full sheet, then change it | Total 8.00, then 9.00; marks and feedback kept | as expected | Pass | `routes/judgingRoutes.test.js` |
+| T5-05 | FR-JDG-04 | Judges give 8.0 and 9.0 | Round score 8.50 | as expected | Pass | `models/judging/Leaderboard.test.js`, `routes/judgingRoutes.test.js` |
+| T5-06 | FR-JDG-04, BR-14 | Two entries on 8.50, one on 5.00 | Ranks 1, 1, 3; unscored entries listed last, unranked | as expected | Pass | `Leaderboard.test.js`, `050_judging.test.js` (view) |
+| T5-07 | UC-09 | Leaderboard before publishing: participant, visitor, assigned judge, organizer | 403, 403, 200, 200 | as expected | Pass | `routes/judgingRoutes.test.js`, `ScoringService.test.js` |
+| T5-08 | FR-JDG-05, UC-10 | Publish by another organizer or a judge; by the organizer; again | 403; 200 with winners (ties share a place); 409 | as expected | Pass | `routes/judgingRoutes.test.js` |
+| T5-09 | FR-JDG-05, BR-15 | Change marks or criteria after publishing; un-publish in SQL | 422 "scores are locked"; 422; refused by `event_rounds_results_locked` | as expected | Pass | `routes/judgingRoutes.test.js`, `050_judging.test.js` |
+| T5-10 | FR-JDG-06 | Participant opens own results after publishing; another participant opens them | Rank 1 of 3, 8.50, average marks per criterion, both judges' feedback, place 1; 404 | as expected | Pass | `routes/judgingRoutes.test.js` |
+| T5-11 | Rules | Remove a judge who has scored; change criteria after a judge scored; score or publish before the event is ongoing | 409; 409; 422; 422 | as expected | Pass | `routes/judgingRoutes.test.js`, `ScoringService.test.js` |
+| T5-12 | DB rules | Non-judge assigned; marks over max / negative / other round's criterion; pending entry scored; winner place 4 | Refused by `judge_assignments_is_judge`, `scores_within_max`, `scores_marks_min`, `scores_criterion_in_round`, `score_sheets_confirmed_entry`, `event_winners_place_range` | as expected | Pass | `database/schema/050_judging.test.js` |
+| T5-13 | UI: Score teams | Saved marks and total shown; mark 12 flagged and not sent; full sheet saved with feedback; published round read-only | As specified | as expected | Pass | `pages/ScoreTeamsPage.test.jsx`, `lib/judgingFormat.test.js` |
+| T5-14 | UI: Judges | Progress shown; a judge who scored has no Remove; assign; publish asks first, warns about unscored entries, locks | As specified | as expected | Pass | `pages/JudgesPage.test.jsx` |
+| T5-15 | UI: Leaderboards and results | Podium and shared ranks; draft banner for staff; nothing published; own results with winner banner | As specified | as expected | Pass | `pages/LeaderboardsPage.test.jsx`, `pages/ResultsPage.test.jsx` |

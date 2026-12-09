@@ -51,3 +51,19 @@ export const paymentsApi = {
   reject: (id, reason) => api.patch(`/payments/${id}/reject`, { reason }),
   receipt: (id) => apiDownload(`/payments/${id}/receipt`),
 };
+
+// Module 5: judging, leaderboards and results.
+export const judgingApi = {
+  judges: () => api.get('/judges'),
+  forEvent: (eventId) => api.get(`/events/${eventId}/judging`),
+  assign: (roundId, judgeId) => api.post(`/rounds/${roundId}/judges`, { judgeId }),
+  unassign: (roundId, judgeId) => api.delete(`/rounds/${roundId}/judges/${judgeId}`),
+  publish: (roundId) => api.post(`/rounds/${roundId}/publish`),
+  myRounds: () => api.get('/judging/rounds'),
+  sheet: (roundId) => api.get(`/rounds/${roundId}/sheet`),
+  saveScores: (roundId, registrationId, marks, feedback) => api.put(`/rounds/${roundId}/scores/${registrationId}`, { marks, feedback }),
+  leaderboards: () => api.get('/leaderboards'),
+  leaderboard: (roundId) => api.get(`/rounds/${roundId}/leaderboard`),
+  winners: (eventId) => api.get(`/events/${eventId}/winners`),
+  results: (registrationId) => api.get(`/registrations/${registrationId}/results`),
+};

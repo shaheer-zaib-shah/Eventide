@@ -10,6 +10,7 @@ const VenueRepository = require('./repositories/VenueRepository');
 const EventRepository = require('./repositories/EventRepository');
 const RegistrationRepository = require('./repositories/RegistrationRepository');
 const PaymentRepository = require('./repositories/PaymentRepository');
+const JudgingRepository = require('./repositories/JudgingRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
@@ -21,6 +22,7 @@ const VenueScheduler = require('./services/VenueScheduler');
 const EventService = require('./services/EventService');
 const RegistrationService = require('./services/RegistrationService');
 const PaymentService = require('./services/PaymentService');
+const ScoringService = require('./services/ScoringService');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
 const UserController = require('./controllers/UserController');
@@ -28,6 +30,7 @@ const VenueController = require('./controllers/VenueController');
 const EventController = require('./controllers/EventController');
 const RegistrationController = require('./controllers/RegistrationController');
 const PaymentController = require('./controllers/PaymentController');
+const JudgingController = require('./controllers/JudgingController');
 const createFileStore = require('./storage/createFileStore');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
@@ -40,6 +43,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     eventRepository: new EventRepository(db),
     registrationRepository: new RegistrationRepository(db),
     paymentRepository: new PaymentRepository(db),
+    judgingRepository: new JudgingRepository(db),
   };
 
   const helpers = {
@@ -60,6 +64,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     eventService: new EventService({ ...deps, venueScheduler }),
     registrationService: new RegistrationService(deps),
     paymentService: new PaymentService({ ...deps, maxReceiptBytes: config.receiptStorage.maxTotalBytes }),
+    scoringService: new ScoringService(deps),
   };
 
   const controllers = {
@@ -70,6 +75,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     eventController: new EventController(services),
     registrationController: new RegistrationController(services),
     paymentController: new PaymentController(services),
+    judgingController: new JudgingController(services),
   };
 
   const middleware = {
