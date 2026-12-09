@@ -99,7 +99,7 @@ describe('layout and guards', () => {
 
   test('a menu page not built yet shows not-found inside the app frame', async () => {
     loggedInAs(PARTICIPANT);
-    renderAt('/payments');
+    renderAt('/participant/accommodation'); // Module 9
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });

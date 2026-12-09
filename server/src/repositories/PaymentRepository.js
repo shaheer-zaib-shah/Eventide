@@ -3,7 +3,7 @@
 const BaseRepository = require('./BaseRepository');
 const PaymentFactory = require('../models/payments/PaymentFactory');
 
-// The receipt's bytes are never selected here; receiptOf() reads them alone.
+// Receipt files live in object storage; these rows only describe them.
 const SELECT = `SELECT p.payment_id, p.payer_id, payer.full_name AS payer_name, payer.email AS payer_email,
        p.payment_type, p.registration_id, p.amount, p.method, p.transaction_ref, p.status,
        p.rejection_reason, p.reviewed_by, p.reviewed_at, p.created_at,
@@ -64,8 +64,8 @@ class PaymentRepository extends BaseRepository {
     const paymentId = rows[0].payment_id;
     if (receipt) {
       await this.query(
-        'INSERT INTO payment_receipts (payment_id, file_name, mime_type, size_bytes, data) VALUES ($1, $2, $3, $4, $5)',
-        [paymentId, receipt.fileName, receipt.mimeType, receipt.size, receipt.data],
+        'INSERT INTO payment_receipts (payment_id, storage_key, file_name, mime_type, size_bytes) VALUES ($1, $2, $3, $4, $5)',
+        [paymentId, receipt.storageKey, receipt.fileName, receipt.mimeType, receipt.size],
         client
       );
     }
@@ -98,9 +98,16 @@ class PaymentRepository extends BaseRepository {
     return map;
   }
 
+  // Where the screenshot is stored; the bytes themselves are in the FileStore.
   async receiptOf(paymentId, client = null) {
-    const rows = await this.query('SELECT file_name, mime_type, data FROM payment_receipts WHERE payment_id = $1', [paymentId], client);
-    return rows.length ? { fileName: rows[0].file_name, mimeType: rows[0].mime_type, data: rows[0].data } : null;
+    const rows = await this.query('SELECT storage_key, file_name, mime_type FROM payment_receipts WHERE payment_id = $1', [paymentId], client);
+    return rows.length ? { storageKey: rows[0].storage_key, fileName: rows[0].file_name, mimeType: rows[0].mime_type } : null;
+  }
+
+  // Space all stored screenshots use together (the RECEIPT_MAX_TOTAL_MB cap).
+  async receiptBytesUsed(client = null) {
+    const rows = await this.query('SELECT coalesce(sum(size_bytes), 0)::bigint AS used FROM payment_receipts', [], client);
+    return Number(rows[0].used);
   }
 }
 

@@ -88,6 +88,8 @@ const eventFields = {
   maxEntries: z.number({ message: 'must be a number' }).int('must be a whole number').min(1, 'must be at least 1').max(100000, 'must be at most 100000'),
   fee: money(1_000_000).default(0),
   prizePool: money(100_000_000).default(0),
+  // Module 4: where participants send the fee (accounts the organizer will check).
+  paymentDetails: z.string().trim().max(500, 'must be at most 500 characters').default(''),
   startsAt: dateTime,
   endsAt: dateTime,
 };
@@ -116,6 +118,7 @@ const updateEventBody = z
     maxEntries: eventFields.maxEntries.optional(),
     fee: money(1_000_000).optional(),
     prizePool: money(100_000_000).optional(),
+    paymentDetails: z.string().trim().max(500, 'must be at most 500 characters').optional(),
     startsAt: dateTime.optional(),
     endsAt: dateTime.optional(),
   })

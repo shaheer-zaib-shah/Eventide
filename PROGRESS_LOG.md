@@ -398,3 +398,28 @@ You asked for each test file to sit beside the file it tests.
 - **How it was done:** a script split each file by describe block and gave each new file only the imports and helpers it uses. The test code itself is unchanged.
 - **Docs:** `docs/TEST_TABLE.md` now has a table mapping the old file names in earlier rows to the new files.
 - **Check:** I ran everything once from the new places to make sure nothing broke. Server 271/271, client 60/60 (same counts as before), lint clean.
+
+## 2026-12-09 — Module 4: payment details, required screenshot, storage and screens
+
+Your decisions from the chat, built:
+- **Where to send the money:** each event now has **Payment details** (up to 500 characters, e.g. JazzCash number, bank account).
+  - A paid event cannot be published without them (422, field `paymentDetails`); once published they cannot be cleared. Free events don't need them.
+  - The Pay screen shows them with the organizer's name (the quote endpoint now returns `payTo`).
+- **Screenshot required:** a payment must include a screenshot of the transaction (JPG, PNG or PDF, up to 2 MB; type checked from the file's bytes). Without one: 400 `receipt: attach a screenshot of the transaction`.
+  - This changes the SRS, where the receipt was optional (FR-PAY-02). Noted here as an agreed deviation.
+- **Where screenshots live:** Neon Object Storage (S3-compatible), private bucket `payment-receipts` on the dev branch.
+  - Code talks to a `FileStore` interface with two classes: `S3FileStore` (AWS SDK; works with Neon now and AWS later by changing only `.env`) and `LocalFileStore` (a folder; used by tests and by anyone without a bucket).
+  - The database keeps only a random key per file (`payment_receipts.storage_key`), not the bytes.
+  - If saving the payment fails after the upload, the file is removed again.
+  - **Cap:** all screenshots together may use at most `RECEIPT_MAX_TOTAL_MB` (100 MB by default). Past that, new payments get 422 "Screenshot storage is full."
+  - Keys stay in `server/.env` (git-ignored). `server/.env.example` lists the variable names only, with the `neon` commands to get them.
+  - Checked on dev: wrote, read back and deleted a test object (only true/false printed, no keys).
+- **Screens** (from the Claude Design canvas "Eventide Module 4 pages"):
+  - **Pay** (`/payments/registrations/:id`): summary, amount from the server, hold time, where to send it, method buttons, reference, required screenshot; sent, verified and rejected states.
+  - **Verify payments** (`/organizer/payments`, and `/admin/payments` with a Type filter): status chips (pending first), event and date filters, inline screenshot viewer with a checklist, Verify, Reject with a reason.
+  - **Payment history** (`/payments`): Pay now banner for the leader of a registration still waiting, status chips, reasons and refund notes.
+  - **Event form:** a Payment details box appears when the fee is above 0.
+  - **Pay now** buttons on My registrations and the event page are now live (leader only).
+- **Tests** (beside their files): `PaymentService.test.js` (fakes), `storage/LocalFileStore.test.js`, `storage/S3FileStore.test.js` (fake S3 client), new cases in `paymentRoutes`, `eventRoutes`, `040_payments`, `Receipt`, and client `PayPage`, `VerifyPaymentsPage`, `MyPaymentsPage`. A shared client harness `client/src/test/appHarness.jsx` replaces copy-pasted setup in new page tests. Rows T4-18..T4-26 in `docs/TEST_TABLE.md`.
+- **Databases:** test and dev re-created with the new schema (dev data was sample data only).
+- **Results:** server 284/284, client 71/71 (23 files), lint clean on both.

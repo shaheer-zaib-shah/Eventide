@@ -78,6 +78,12 @@ class EventService {
       }
     }
 
+    if (event.status !== Event.STATUS.DRAFT && event.fee > 0 && changes.paymentDetails !== undefined && !changes.paymentDetails) {
+      throw new RuleViolationError('A published paid event needs payment details, so participants know where to send the fee.', {
+        field: 'paymentDetails',
+      });
+    }
+
     const limits = this.#mergedLimits(event, changes);
     if (changes.maxEntries !== undefined && changes.maxEntries < event.entriesTaken) {
       throw new RuleViolationError(
@@ -148,10 +154,15 @@ class EventService {
     if (status === Event.STATUS.PUBLISHED && event.window.start <= new Date()) {
       throw new RuleViolationError('This event has already started, so it can no longer be published.', { field: 'status' });
     }
+    if (status === Event.STATUS.PUBLISHED && event.needsPaymentDetails()) {
+      throw new RuleViolationError('Add payment details before publishing: participants need to know where to send the fee.', {
+        field: 'paymentDetails',
+      });
+    }
     await this.#events.withTransaction(async (client) => {
       await this.#events.setStatus(eventId, status, client);
       // A cancelled event gives its venue slots back to other events.
-      // Its registrations are cancelled too (refunds of paid ones come with Module 4).
+      // Its registrations are cancelled too; verified payments become REFUND_PENDING (040_payments.sql).
       if (status === Event.STATUS.CANCELLED) {
         await this.#events.releaseRounds(eventId, client);
         await this.#registrations?.cancelAllForEvent(eventId, client);

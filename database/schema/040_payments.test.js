@@ -81,12 +81,16 @@ test('one verified and one pending payment per registration; a rejection needs a
   expect((await errorFrom("INSERT INTO payments (payer_id, payment_type, registration_id, amount, method, transaction_ref) VALUES ($1, 'registration', $2, -1, 'jazzcash', $3)", [reg.userId, reg.registrationId, unique('R')])).constraint).toBe('payments_amount_range');
 });
 
-test('receipts: only JPG, PNG or PDF, at most 2 MB, size matching the bytes', async () => {
+test('receipts: only JPG, PNG or PDF, 1 byte to 2 MB, one row per stored file', async () => {
   const id = await payment(await pendingRegistration());
-  const insert = (type, size, data) => errorFrom('INSERT INTO payment_receipts (payment_id, file_name, mime_type, size_bytes, data) VALUES ($1, $2, $3, $4, $5)', [id, 'r', type, size, data]);
-  expect((await insert('application/x-msdownload', 3, Buffer.from('abc'))).constraint).toBe('payment_receipts_type');
-  expect((await insert('image/png', 4, Buffer.from('abc'))).constraint).toBe('payment_receipts_size');
-  expect(await insert('image/png', 3, Buffer.from('abc'))).toBeNull();
+  const key = `receipts/${unique('k')}.png`;
+  const insert = (paymentId, type, size, storageKey = key) =>
+    errorFrom('INSERT INTO payment_receipts (payment_id, storage_key, file_name, mime_type, size_bytes) VALUES ($1, $2, $3, $4, $5)', [paymentId, storageKey, 'r', type, size]);
+  expect((await insert(id, 'application/x-msdownload', 3)).constraint).toBe('payment_receipts_type');
+  expect((await insert(id, 'image/png', 3 * 1024 * 1024)).constraint).toBe('payment_receipts_size');
+  expect(await insert(id, 'image/png', 3)).toBeNull();
+  const other = await payment(await pendingRegistration());
+  expect((await insert(other, 'image/png', 3)).constraint).toBe('payment_receipts_key');
 });
 
 test('cancelling a registration turns its verified payment into REFUND_PENDING', async () => {

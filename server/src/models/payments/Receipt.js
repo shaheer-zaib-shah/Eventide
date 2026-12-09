@@ -1,10 +1,12 @@
-// An uploaded receipt (FR-PAY-02): JPG, PNG or PDF, at most 2 MB. The type
+// The screenshot of a transaction (FR-PAY-02): JPG, PNG or PDF, at most 2 MB. The type
 // comes from the file's first bytes, never from its name or the browser's
 // claim, so a renamed .exe is refused.
+const crypto = require('crypto');
 const path = require('path');
 const { ValidationError } = require('../../errors');
 
 const MAX_BYTES = 2 * 1024 * 1024;
+const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'application/pdf': '.pdf' };
 const SIGNATURES = [
   { mimeType: 'image/jpeg', ext: '.jpg', bytes: [0xff, 0xd8, 0xff] },
   { mimeType: 'image/png', ext: '.png', bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
@@ -15,11 +17,14 @@ class Receipt {
   #fileName;
   #mimeType;
   #data;
+  #storageKey;
 
-  constructor({ fileName, mimeType, data }) {
+  constructor({ fileName, mimeType, data, storageKey = null }) {
     this.#fileName = fileName;
     this.#mimeType = mimeType;
     this.#data = data;
+    // A random name in storage: never the uploader's file name, and unguessable.
+    this.#storageKey = storageKey ?? `receipts/${crypto.randomUUID()}${EXT[mimeType]}`;
   }
 
   // From multer's file object ({ originalname, buffer, size }).
@@ -51,6 +56,10 @@ class Receipt {
 
   get data() {
     return this.#data;
+  }
+
+  get storageKey() {
+    return this.#storageKey;
   }
 
   get size() {

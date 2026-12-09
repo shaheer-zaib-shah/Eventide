@@ -48,6 +48,7 @@ async function publishedEvent(overrides = {}, token = organizer.token) {
       type: 'individual',
       maxEntries: 5,
       fee: 1500,
+      paymentDetails: 'JazzCash 0300-1234567 (Sana Malik)',
       prizePool: 0,
       venueId: venue.id,
       startsAt: `${day}T10:00:00+05:00`,
@@ -67,8 +68,9 @@ async function pendingRegistration(eventOverrides = {}, eventToken) {
   return { event, payer, registration: res.body.registration };
 }
 
-// Multipart, as the browser sends it.
-function pay(who, fields, file = null) {
+// Multipart, as the browser sends it. A screenshot is attached unless file is null.
+const SCREENSHOT = { data: PNG, name: 'screenshot.png', type: 'image/png' };
+function pay(who, fields, file = SCREENSHOT) {
   const req = request(app).post('/api/payments').set(auth(who.token));
   for (const [k, v] of Object.entries(fields)) req.field(k, String(v));
   if (file) req.attach('receipt', file.data, { filename: file.name, contentType: file.type });
@@ -93,7 +95,12 @@ describe('submit a payment (FR-PAY-01, FR-PAY-02, UC-06)', () => {
     const { payer, registration } = await pendingRegistration();
     const res = await request(app).get(`/api/registrations/${registration.id}/payment`).set(auth(payer.token));
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ amount: 1500, payments: [], registration: { id: registration.id, status: 'pending_payment' } });
+    expect(res.body).toMatchObject({
+      amount: 1500,
+      payments: [],
+      registration: { id: registration.id, status: 'pending_payment' },
+      payTo: { organizerName: 'Sana Malik', paymentDetails: 'JazzCash 0300-1234567 (Sana Malik)' },
+    });
   });
 
   test('201 PENDING with the server amount; an amount in the request is refused, never used', async () => {
@@ -109,7 +116,7 @@ describe('submit a payment (FR-PAY-01, FR-PAY-02, UC-06)', () => {
       amount: 1500,
       method: 'jazzcash',
       status: 'pending',
-      receipt: null,
+      receipt: { fileName: 'screenshot.png', mimeType: 'image/png', size: PNG.length },
       payer: { id: payer.id },
       registration: { id: registration.id, status: 'pending_payment', kind: 'individual' },
     });
@@ -126,9 +133,13 @@ describe('submit a payment (FR-PAY-01, FR-PAY-02, UC-06)', () => {
     expect(res.body.payment).toMatchObject({ amount: 3000, registration: { kind: 'team', teamName: 'Paying Team' }, receipt: { mimeType: 'image/png', size: PNG.length } });
   });
 
-  test('receipt: PNG and PDF kept; type comes from the bytes; .exe and over 2 MB -> 400', async () => {
+  test('screenshot: required; PNG and PDF kept; type comes from the bytes; .exe and over 2 MB -> 400', async () => {
     const { payer, registration } = await pendingRegistration();
     const base = { registrationId: registration.id, method: 'bank_transfer' };
+
+    const none = await pay(payer, { ...base, transactionRef: ref() }, null);
+    expect(none.status).toBe(400);
+    expect(none.body.error).toMatchObject({ message: 'receipt: attach a screenshot of the transaction', details: { field: 'receipt' } });
 
     const exe = await pay(payer, { ...base, transactionRef: ref() }, { data: EXE, name: 'receipt.png', type: 'image/png' });
     expect(exe.status).toBe(400);

@@ -28,9 +28,10 @@ const VenueController = require('./controllers/VenueController');
 const EventController = require('./controllers/EventController');
 const RegistrationController = require('./controllers/RegistrationController');
 const PaymentController = require('./controllers/PaymentController');
+const createFileStore = require('./storage/createFileStore');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
-function buildContainer({ db = pool } = {}) {
+function buildContainer({ db = pool, fileStore = createFileStore(config.receiptStorage) } = {}) {
   const repositories = {
     healthRepository: new HealthRepository(db),
     settingsRepository: new SettingsRepository(db),
@@ -44,6 +45,7 @@ function buildContainer({ db = pool } = {}) {
   const helpers = {
     passwordHasher: new PasswordHasher({ cost: config.bcryptCost }),
     tokenService: new TokenService({ secret: config.jwtSecret, expiresIn: config.jwtExpiresIn }),
+    fileStore,
   };
 
   const deps = { ...repositories, ...helpers };
@@ -57,7 +59,7 @@ function buildContainer({ db = pool } = {}) {
     venueScheduler,
     eventService: new EventService({ ...deps, venueScheduler }),
     registrationService: new RegistrationService(deps),
-    paymentService: new PaymentService(deps),
+    paymentService: new PaymentService({ ...deps, maxReceiptBytes: config.receiptStorage.maxTotalBytes }),
   };
 
   const controllers = {
