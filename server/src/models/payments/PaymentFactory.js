@@ -1,0 +1,40 @@
+// Builds the right Payment subclass from a stored row (payment_type selects it).
+const RegistrationPayment = require('./RegistrationPayment');
+
+class PaymentFactory {
+  static fromRow(row) {
+    const common = {
+      id: row.payment_id,
+      payer: { id: row.payer_id, name: row.payer_name, email: row.payer_email },
+      amount: row.amount,
+      method: row.method,
+      transactionRef: row.transaction_ref,
+      status: row.status,
+      rejectionReason: row.rejection_reason,
+      reviewedBy: row.reviewed_by,
+      reviewedAt: row.reviewed_at,
+      createdAt: row.created_at,
+      receipt: row.receipt_name ? { fileName: row.receipt_name, mimeType: row.receipt_type, size: row.receipt_size } : null,
+    };
+    switch (row.payment_type) {
+      case 'registration':
+        return new RegistrationPayment({
+          ...common,
+          registration: {
+            id: row.registration_id,
+            status: row.registration_status,
+            kind: row.team_name ? 'team' : 'individual',
+            teamName: row.team_name ?? null,
+            eventId: row.event_id,
+            eventTitle: row.event_title,
+            organizerId: row.organizer_id,
+          },
+        });
+      default:
+        // Sponsorship and accommodation payments arrive with their modules.
+        throw new Error(`Unknown payment type "${row.payment_type}"`);
+    }
+  }
+}
+
+module.exports = PaymentFactory;

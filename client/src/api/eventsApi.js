@@ -39,3 +39,15 @@ export const registrationsApi = {
   forEvent: (eventId) => api.get(`/events/${eventId}/registrations`),
   exportCsv: (eventId) => apiDownload(`/events/${eventId}/registrations/export`),
 };
+
+// Module 4: payments. The amount is never sent: the server works it out.
+export const paymentsApi = {
+  quote: (registrationId) => api.get(`/registrations/${registrationId}/payment`),
+  // form: FormData with registrationId, method, transactionRef and the receipt file.
+  submit: (form) => api.post('/payments', form),
+  mine: (params = {}) => api.get(`/payments/mine${query(params)}`),
+  list: (params = {}) => api.get(`/payments${query(params)}`),
+  verify: (id) => api.patch(`/payments/${id}/verify`),
+  reject: (id, reason) => api.patch(`/payments/${id}/reject`, { reason }),
+  receipt: (id) => apiDownload(`/payments/${id}/receipt`),
+};

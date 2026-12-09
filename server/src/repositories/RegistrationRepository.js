@@ -137,6 +137,22 @@ class RegistrationRepository extends BaseRepository {
     return registrationId;
   }
 
+  // Holds the registration row until the transaction ends (payment submit / verify
+  // must not race a cancel or the expiry job).
+  async lock(registrationId, client) {
+    await this.query('SELECT registration_id FROM registrations WHERE registration_id = $1 FOR UPDATE', [registrationId], client);
+  }
+
+  // BR-10: confirmed only by a verified payment (or a free event).
+  async confirm(registrationId, client = null) {
+    await this.query(
+      `UPDATE registrations SET status = 'confirmed', hold_expires_at = NULL
+        WHERE registration_id = $1 AND status = 'pending_payment'`,
+      [registrationId],
+      client
+    );
+  }
+
   // The trigger trg_registration_active_sync frees members and team name.
   async cancel(registrationId, client = null) {
     await this.query(

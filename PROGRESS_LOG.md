@@ -338,3 +338,88 @@ Built the three screens approved in the "Eventide Module 3 pages" canvas.
 
 - Merged `feature/module-3-registration` into `main` with `--no-ff` (merge commit `a47f5ff`). On main: client 60/60, server 245/245, lint clean, build OK.
 - Created branch `feature/module-4-payments`.
+
+## 2026-12-09 — Module 4: Payments and Finance, backend
+
+Branch `feature/module-4-payments`. Built from SRS 3.4 (FR-PAY-01..07), UC-06, UC-07 and SDS 3.2 / 4.3.
+- **Database** `database/schema/040_payments.sql`:
+  - Enums `payment_type`, `payment_method`, `payment_status`.
+  - Table `payments`. The amount is set by the server. A rejection must have a reason.
+  - Unique index on the transaction reference, ignoring case and spaces (FR-PAY-05).
+  - At most one verified payment and one pending payment per registration (FR-PAY-07).
+  - Table `payment_receipts` keeps the receipt in the database (JPG/PNG/PDF, 2 MB max), so it moves with Neon branches without needing file storage.
+  - The registration trigger now marks a verified payment REFUND_PENDING when its registration is cancelled (FR-REG-07).
+  - `fn_expire_holds()` no longer expires a registration whose payment is waiting for review. After a rejection the hold runs on as normal.
+- **Models** `models/payments/`:
+  - Abstract `Payment`: verify and reject only while pending; rules for who may review or see a payment.
+  - `RegistrationPayment`: `calculateAmount` returns the event fee (per person or per team). `onVerified` confirms the registration, or marks a refund if the registration was cancelled meanwhile.
+  - `Receipt`: the file type is read from the file's first bytes; file names are made safe.
+  - `PaymentFactory`.
+  - Sponsorship and accommodation payments will slot into the same hierarchy in their modules.
+- **API**:
+  - `POST /api/payments`: multipart form with an optional `receipt` file. An `amount` field is refused.
+  - `GET /api/payments/mine`.
+  - `GET /api/payments`: organizer sees own events, Admin sees all. Filters: status, type, eventId, from, to, page.
+  - `GET /api/payments/:id` and `GET /api/payments/:id/receipt` (download).
+  - `PATCH /api/payments/:id/verify` and `PATCH /api/payments/:id/reject` (with reason).
+  - `GET /api/registrations/:id/payment`: the amount to pay and the payments made so far.
+  - Only the team leader pays for a team.
+  - Verify and reject lock the registration first, then the payment, in the same order as cancel, so the two cannot deadlock.
+- **New dependency:** `multer` 2.5 (uploads in memory, size limit enforced while the upload arrives). `npm audit --omit=dev` reports 0 vulnerabilities.
+- **Not done yet:** live notifications to the organizer and payer (UC-06 step 3, UC-07 step 4) come with live updates in Module 5.
+- **Tests:** `api/payments` (14), `db/payments` (5), `unit/payments` (7), rows T4-01..T4-17. **Server 271/271**, lint clean.
+- **Next:** design the payment screens in Claude Design for approval.
+
+## 2026-12-09 — Module 4: screen designs for approval
+
+Claude Design canvas "Eventide Module 4 pages" (https://claude.ai/artifact/GLbeDChBoUSCsbZsrLr6TD), in the same look as Modules 1–3. The boards are clickable.
+- **Pay for a registration** (participant):
+  - Summary: event, entry, amount worked out by the server, hold time.
+  - Form: method (Bank transfer / JazzCash / EasyPaisa), transaction reference, optional receipt (JPG/PNG/PDF, 2 MB).
+  - States shown: reused-reference error, "sent for checking", and a rejected payment with the organizer's reason.
+- **Verify payments** (organizer; the Admin gets the same page for every event plus a Type filter):
+  - Status chips, event and date filters.
+  - Table: payer, item, amount, method and reference, receipt download, status.
+  - Verify, or Reject with a reason entered inline; a notice after each decision.
+- **Payment history** (participant): a "Pay now" banner for a pending registration; status chips; a table with the rejection reason or refund note.
+- **Open question:** the "Where to send it" box is a placeholder. The events have no payment-account field yet.
+
+Waiting for approval before building the React screens.
+
+## 2026-12-09 — Tests moved beside the files they test
+
+You asked for each test file to sit beside the file it tests.
+- **Server:**
+  - Route tests: `src/routes/<x>Routes.test.js`.
+  - Model, service, middleware and error tests: beside their own files, split by class, e.g. `models/payments/Receipt.test.js`, `services/HoldExpiryJob.test.js`.
+  - Database tests: beside their SQL files, e.g. `database/schema/040_payments.test.js`.
+  - Shared helpers stay in `server/tests/helpers.js` and `globalSetup.js`. Jest now looks in `server/src` and `database/`.
+- **Client:** the three multi-page files are split into one file per page or component, e.g. `pages/MyRegistrationsPage.test.jsx`, `components/RegisterPanel.test.jsx`.
+- **How it was done:** a script split each file by describe block and gave each new file only the imports and helpers it uses. The test code itself is unchanged.
+- **Docs:** `docs/TEST_TABLE.md` now has a table mapping the old file names in earlier rows to the new files.
+- **Check:** I ran everything once from the new places to make sure nothing broke. Server 271/271, client 60/60 (same counts as before), lint clean.
+
+## 2026-12-09 — Module 4: payment details, required screenshot, storage and screens
+
+Your decisions from the chat, built:
+- **Where to send the money:** each event now has **Payment details** (up to 500 characters, e.g. JazzCash number, bank account).
+  - A paid event cannot be published without them (422, field `paymentDetails`); once published they cannot be cleared. Free events don't need them.
+  - The Pay screen shows them with the organizer's name (the quote endpoint now returns `payTo`).
+- **Screenshot required:** a payment must include a screenshot of the transaction (JPG, PNG or PDF, up to 2 MB; type checked from the file's bytes). Without one: 400 `receipt: attach a screenshot of the transaction`.
+  - This changes the SRS, where the receipt was optional (FR-PAY-02). Noted here as an agreed deviation.
+- **Where screenshots live:** Neon Object Storage (S3-compatible), private bucket `payment-receipts` on the dev branch.
+  - Code talks to a `FileStore` interface with two classes: `S3FileStore` (AWS SDK; works with Neon now and AWS later by changing only `.env`) and `LocalFileStore` (a folder; used by tests and by anyone without a bucket).
+  - The database keeps only a random key per file (`payment_receipts.storage_key`), not the bytes.
+  - If saving the payment fails after the upload, the file is removed again.
+  - **Cap:** all screenshots together may use at most `RECEIPT_MAX_TOTAL_MB` (100 MB by default). Past that, new payments get 422 "Screenshot storage is full."
+  - Keys stay in `server/.env` (git-ignored). `server/.env.example` lists the variable names only, with the `neon` commands to get them.
+  - Checked on dev: wrote, read back and deleted a test object (only true/false printed, no keys).
+- **Screens** (from the Claude Design canvas "Eventide Module 4 pages"):
+  - **Pay** (`/payments/registrations/:id`): summary, amount from the server, hold time, where to send it, method buttons, reference, required screenshot; sent, verified and rejected states.
+  - **Verify payments** (`/organizer/payments`, and `/admin/payments` with a Type filter): status chips (pending first), event and date filters, inline screenshot viewer with a checklist, Verify, Reject with a reason.
+  - **Payment history** (`/payments`): Pay now banner for the leader of a registration still waiting, status chips, reasons and refund notes.
+  - **Event form:** a Payment details box appears when the fee is above 0.
+  - **Pay now** buttons on My registrations and the event page are now live (leader only).
+- **Tests** (beside their files): `PaymentService.test.js` (fakes), `storage/LocalFileStore.test.js`, `storage/S3FileStore.test.js` (fake S3 client), new cases in `paymentRoutes`, `eventRoutes`, `040_payments`, `Receipt`, and client `PayPage`, `VerifyPaymentsPage`, `MyPaymentsPage`. A shared client harness `client/src/test/appHarness.jsx` replaces copy-pasted setup in new page tests. Rows T4-18..T4-26 in `docs/TEST_TABLE.md`.
+- **Databases:** test and dev re-created with the new schema (dev data was sample data only).
+- **Results:** server 284/284, client 71/71 (23 files), lint clean on both.

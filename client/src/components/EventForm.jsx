@@ -15,7 +15,7 @@ function initialForm(event) {
   if (!event) {
     return {
       title: '', category: 'tech', type: 'team', minTeamSize: '2', maxTeamSize: '3', maxEntries: '20',
-      fee: '0', prizePool: '0', description: '', rules: '', venueId: '',
+      fee: '0', prizePool: '0', paymentDetails: '', description: '', rules: '', venueId: '',
       startDate: '', startTime: '09:00', endDate: '', endTime: '12:00',
     };
   }
@@ -23,6 +23,7 @@ function initialForm(event) {
     title: event.title, category: event.category, type: event.type,
     minTeamSize: String(event.minTeamSize ?? 2), maxTeamSize: String(event.maxTeamSize ?? 3),
     maxEntries: String(event.maxEntries), fee: String(event.fee), prizePool: String(event.prizePool),
+    paymentDetails: event.paymentDetails ?? '',
     description: event.description, rules: event.rules, venueId: '',
     startDate: localDate(event.startsAt), startTime: formatTime(event.startsAt),
     endDate: localDate(event.endsAt), endTime: formatTime(event.endsAt),
@@ -38,6 +39,7 @@ function toBody(form, event) {
     maxEntries: Number(form.maxEntries),
     fee: Number(form.fee || 0),
     prizePool: Number(form.prizePool || 0),
+    paymentDetails: Number(form.fee || 0) > 0 ? form.paymentDetails.trim() : '',
     description: form.description,
     rules: form.rules,
     startsAt: toIso(form.startDate, form.startTime),
@@ -281,6 +283,27 @@ export function EventForm({ event = null, onSaved, onCancel, save }) {
           hint={locked ? 'Fixed once the event is published.' : undefined}
         />
         <TextField label="Prize pool (PKR)" type="number" min="0" value={form.prizePool} onChange={set('prizePool')} error={fieldErrors.prizePool} />
+        {Number(form.fee || 0) > 0 && (
+          <div className="field full">
+            <label htmlFor="ev-paydetails" className="field-label">
+              Payment details <span className="optional">(needed to publish a paid event)</span>
+            </label>
+            <textarea
+              id="ev-paydetails"
+              className="textarea"
+              rows={4}
+              maxLength={500}
+              value={form.paymentDetails}
+              onChange={set('paymentDetails')}
+              aria-invalid={fieldErrors.paymentDetails ? 'true' : undefined}
+              aria-describedby="ev-paydetails-hint"
+            />
+            {fieldErrors.paymentDetails && <span className="field-error">{fieldErrors.paymentDetails}</span>}
+            <span id="ev-paydetails-hint" className="field-hint">
+              Participants see this on the Pay screen. Give the accounts you will check when you verify payments. Up to 500 characters.
+            </span>
+          </div>
+        )}
         <div className="field full">
           <label htmlFor="ev-desc" className="field-label">
             Description
