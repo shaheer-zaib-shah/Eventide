@@ -423,3 +423,7 @@ Your decisions from the chat, built:
 - **Tests** (beside their files): `PaymentService.test.js` (fakes), `storage/LocalFileStore.test.js`, `storage/S3FileStore.test.js` (fake S3 client), new cases in `paymentRoutes`, `eventRoutes`, `040_payments`, `Receipt`, and client `PayPage`, `VerifyPaymentsPage`, `MyPaymentsPage`. A shared client harness `client/src/test/appHarness.jsx` replaces copy-pasted setup in new page tests. Rows T4-18..T4-26 in `docs/TEST_TABLE.md`.
 - **Databases:** test and dev re-created with the new schema (dev data was sample data only).
 - **Results:** server 284/284, client 71/71 (23 files), lint clean on both.
+
+## 2026-12-09 — Module 4 merged into main
+
+`feature/module-4-payments` merged with `--no-ff`. Tests re-run on main: server 284/284, client 71/71. Main pushed. Next: `feature/module-5-judging`.
