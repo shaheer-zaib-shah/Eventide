@@ -532,3 +532,7 @@ Your decisions from the chat, built:
 ## 2026-12-09 — Module 7 merged into `main`
 
 - `feature/module-7-live` merged with `--no-ff` and pushed. `main` is the same tree as the tested branch (client 102/102 re-confirmed on the branch just before merging). Modules 4–7 are done.
+
+## 2026-12-10 — Full server suite on `main` (after Module 7)
+
+- Run by the user: `npx jest --runInBand` → 371/372 passed in 1120 s (45 files). The one failure, the receipts test in `040_payments.test.js`, was a Neon "Connection terminated due to connection timeout". That file rerun alone: 5/5. `main` is green through Module 7.
