@@ -456,3 +456,33 @@ Your decisions from the chat, built:
 ## 2026-12-09 — Module 5 merged into `main`
 
 - `feature/module-5-judging` merged with `--no-ff` and pushed. On `main` (same tree as the tested branch): client 82/82; Module 5 server tests 68/68 on a rerun. The first run on `main` had one judging route test time out while Neon was slow (the whole file took 222 s); the rerun passed 6/6 with no change.
+
+## 2026-12-09 — Module 6: Event Chat (branch `feature/module-6-chat`)
+
+- **Designs:** Claude Design canvas "Eventide Module 6 pages" (https://claude.ai/artifact/HcEzZgjbwdDdiWX9zq8mhf): S6 event chat (chat list with unread counts, messages with role badges and teams, members, too-fast / read-only / not-a-member states) and organizer removal. Built from it without waiting for approval.
+- **Database** (`060_chat.sql`):
+  - `chat_messages`: 1–1000 characters after trimming; soft delete via `deleted_at` + `deleted_by`; `idx_chat_event`.
+  - `chat_reads`: each member's last-read message, used for unread counts.
+  - Triggers: no new messages in draft, completed or cancelled events; a message's text can never be edited and a removal can't be undone. Moderators can still remove messages after the event.
+- **Backend:**
+  - `ChatMessage` model: `cleanBody`, role badges, `canBeDeletedBy`; a deleted message's JSON carries no text or sender.
+  - `ChatService`: membership through each role's `canJoinChat()` (Module 1), with the facts from `ChatRepository.memberContext`. Also paging (50), 5 messages per 10 s per person and event (the existing `SlidingWindowLimiter`), read-only after the event, deletion rules.
+  - `ChatRepository`, `ChatController`, `chatRoutes`.
+  - Endpoints: `GET /api/chats`, `GET /api/events/:id/chat?before=`, `GET /api/events/:id/chat/members`, `POST /api/events/:id/chat`, `DELETE /api/chat/:messageId`.
+  - Rules chosen where the SRS is silent: a draft event has no chat (422); after the event, senders can no longer delete but the organizer and admins can; deleting twice is harmless.
+- **Screen:** `/chat` and `/chat/:eventId` for participants, organizers, judges and admins ("Event chat" / "All chats" in the menus):
+  - chat list with unread badges;
+  - messages with ORGANIZER / JUDGE / ADMIN badges and team names;
+  - "Load older messages";
+  - send box with a character count;
+  - a 429 disables Send for the seconds the server gives;
+  - read-only note;
+  - Delete with an inline confirmation;
+  - members panel.
+- **Polling until Module 7:** messages refresh every 3 s and the chat list every 15 s. Module 7 replaces this with live updates.
+- **Tests** (beside their files): `ChatMessage.test.js`, `ChatService.test.js` (fakes), `chatRoutes.test.js`, `060_chat.test.js`, `ChatPage.test.jsx`, `chatFormat.test.js`. Rows T6-01..T6-13 in `docs/TEST_TABLE.md`.
+- **Fixes while building:**
+  - The message box's label also took in the "0 / 1000" counter, so its accessible name was wrong. The counter now sits outside the label.
+  - The Send cool-down called `Date.now()` during render, which lint flags as impure. It is now a timer in an effect.
+- **Databases:** test and dev re-created with the new schema.
+- **Results:** server 350/350 passed (lint clean), client 92/92 passed (lint clean).
