@@ -1,6 +1,6 @@
 // Labels for Module 8 (sponsorship).
 export const SPONSORSHIP_STATUS = {
-  pending_payment: { label: 'Pending payment', badge: 'badge-reg-pending' },
+  pending_payment: { label: 'Pending payment', badge: 'badge-reg-pending_payment' },
   active: { label: 'Active', badge: 'badge-reg-confirmed' },
   cancelled: { label: 'Cancelled', badge: 'badge-reg-cancelled' },
 };

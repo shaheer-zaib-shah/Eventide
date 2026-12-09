@@ -133,6 +133,7 @@ const MENU_ICONS = [
   [/settings/, 'settings'],
   [/profile/, 'user'],
   [/accommodation/, 'building'],
+  [/hostel/, 'building'],
   [/reports/, 'chart'],
   [/packages/, 'star'],
   [/deliverables/, 'check'],

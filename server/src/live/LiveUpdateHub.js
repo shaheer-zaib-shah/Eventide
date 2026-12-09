@@ -5,6 +5,7 @@
 //   leaderboard:{roundId} a round's leaderboard changed (anyone; the data itself is fetched through the API)
 //   chat:{eventId}        a message was sent or removed (chat members)
 //   user:{userId}         that user's notifications (only that user)
+//   hostel:1              hostel rooms or stays changed (anyone; Module 9)
 // Messages carry only what changed and its id; pages re-fetch through the
 // normal, permission-checked API, so a stream never leaks data.
 const HEARTBEAT_MS = 25_000;

@@ -2,7 +2,7 @@
 // organizer decided and a "Pay now" for registrations still waiting.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { paymentsApi, registrationsApi, sponsorshipsApi } from '../api/eventsApi';
+import { accommodationApi, paymentsApi, registrationsApi, sponsorshipsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert } from '../components/ui';
@@ -34,6 +34,24 @@ function ToPay({ payments, userId }) {
       </Link>
     </div>
   ));
+}
+
+// Participant: a hostel stay asked for but not paid yet (FR-ACC-02).
+function StayToPay({ payments }) {
+  const { data } = useApi(() => accommodationApi.overview());
+  const stay = data?.request;
+  if (!stay || stay.status !== 'pending_payment' || stay.amount <= 0) return null;
+  if (payments.some((p) => p.status === 'pending' && p.accommodation?.id === stay.id)) return null;
+  return (
+    <div className="pay-banner">
+      <span>
+        <strong>Hostel stay</strong> is waiting for payment · {money(stay.amount)}
+      </span>
+      <Link to={`/payments/accommodation/${stay.id}`} className="btn btn-amber" aria-label="Pay now for your hostel stay">
+        Pay now
+      </Link>
+    </div>
+  );
 }
 
 // Sponsor: contracts accepted but not paid yet (UC-15 step 4).
@@ -72,6 +90,7 @@ export function MyPaymentsPage() {
         </div>
       </div>
       {user.role === 'participant' && data && <ToPay payments={all} userId={user.id} />}
+      {user.role === 'participant' && data && <StayToPay payments={all} />}
       {user.role === 'sponsor' && data && <SponsorshipsToPay payments={all} />}
       <div role="group" aria-label="Filter by status" className="chips">
         {FILTERS.map((s) => (
