@@ -427,3 +427,28 @@ Your decisions from the chat, built:
 ## 2026-12-09 — Module 4 merged into main
 
 `feature/module-4-payments` merged with `--no-ff`. Tests re-run on main: server 284/284, client 71/71. Main pushed. Next: `feature/module-5-judging`.
+
+## 2026-12-09 — Module 5: Judge and Evaluation (branch `feature/module-5-judging`)
+
+- **Designs:** Claude Design canvas "Eventide Module 5 pages" (https://claude.ai/artifact/WqxnD77EhoKqe6YFstUBPr): judge score sheet (S7), organizer judges and publishing, live leaderboard (S8), participant results. Built from it without waiting for approval, as you asked.
+- **Plan order:** `docs/IMPLEMENTATION_PLAN.md` had Live Updates as Module 5. Modules 5–7 now follow the SRS numbering (5 Judging, 6 Chat, 7 Live updates), so live updates come last and are wired into everything at once.
+- **Database** (`050_judging.sql`):
+  - Tables: `judge_assignments` (one per judge and round; only Judge accounts), `score_sheets` (one per judge and entry, holds the feedback), `scores` (one mark per criterion), `event_winners`.
+  - Triggers: `trg_score_within_max` (marks ≤ the criterion maximum, criterion in the same round, round not published), `trg_sheet_rules` (only confirmed entries of the event), `trg_results_stay_published`.
+  - Views: `v_judge_totals` (each complete sheet's weighted total) and `v_round_leaderboard` (average and `RANK()`).
+  - Deviation: the SDS puts feedback on every `scores` row; it is stored once per sheet instead. Publishing runs in one service transaction instead of `sp_publish_round_results`.
+- **Backend:**
+  - Models `ScoreSheet` (checks each mark, names the criterion in errors, total = Σ marks/max × weight ÷ 10) and `Leaderboard` (Map per entry → average → sort → ranks 1, 1, 3; winners = places 1–3).
+  - `ScoringService`, `JudgingRepository`, `JudgingController`, `judgingRoutes`.
+  - Endpoints: `GET /api/judges`, `GET /api/events/:id/judging`, `POST|DELETE /api/rounds/:id/judges`, `GET /api/judging/rounds`, `GET /api/rounds/:id/sheet`, `PUT /api/rounds/:id/scores/:registrationId`, `GET /api/rounds/:id/leaderboard`, `GET /api/leaderboards`, `POST /api/rounds/:id/publish`, `GET /api/events/:id/winners`, `GET /api/registrations/:id/results`.
+  - Rules chosen where the SRS is silent: scoring opens when the organizer marks the event **ongoing**; publishing needs the event ongoing or completed and at least one scored entry; a judge who has scored can't be removed; criteria can't change once anyone has scored (409); before publishing, a leaderboard is visible only to the organizer, the round's judges and admins; feedback is shown to participants as "Judge 1", "Judge 2" (no names).
+  - Publishing the last round records the top three places (ties share a place) in `event_winners`; notifications for this come in Module 7.
+- **Screens:**
+  - **Judges and results** (`/organizer/judges`): per round, the judges with how many entries each has scored; assign or remove; publish with a confirmation that warns about unscored entries and says whether it is the final round.
+  - **Score teams** (`/judge/scoring`): pick a round, entries list with Scored / Not scored, score sheet with a live total, per-mark errors, feedback, read-only once published.
+  - **Leaderboards** (`/leaderboards`): event and round picker, draft banner for staff, podium for a published final round, ranks with ties. Refreshes every 15 s until Module 7 makes it live.
+  - **Your results** (`/participant/registrations/:id/results`): rank, average score, average marks per criterion, judges' feedback, winner banner. "Results" button on My registrations once the event is ongoing.
+  - **Event page:** a Winners panel after the final round is published.
+- **Tests** (beside their files): `ScoreSheet.test.js`, `Leaderboard.test.js`, `ScoringService.test.js` (fakes), `judgingRoutes.test.js`, `050_judging.test.js`; client `JudgesPage`, `ScoreTeamsPage`, `LeaderboardsPage`, `ResultsPage`, `judgingFormat` tests. Rows T5-01..T5-15 in `docs/TEST_TABLE.md`.
+- **Databases:** test and dev re-created with the new schema.
+- **Results:** server 314/314 passed (lint clean), client 82/82 passed (lint clean).

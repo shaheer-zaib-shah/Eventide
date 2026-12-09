@@ -189,6 +189,16 @@ class EventRepository extends BaseRepository {
     await this.query('DELETE FROM event_rounds WHERE round_id = $1', [roundId], client);
   }
 
+  // Module 5: once a judge has saved marks, the round's criteria are fixed.
+  async roundHasScores(roundId, client = null) {
+    const rows = await this.query(
+      'SELECT 1 FROM scores sc JOIN round_criteria c ON c.criterion_id = sc.criterion_id WHERE c.round_id = $1 LIMIT 1',
+      [roundId],
+      client
+    );
+    return rows.length > 0;
+  }
+
   // Replaces all criteria of a round (weights already checked to total 100).
   async replaceCriteria(roundId, criteria, client = null) {
     await this.query('DELETE FROM round_criteria WHERE round_id = $1', [roundId], client);
