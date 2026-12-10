@@ -11,19 +11,19 @@ function LoginBrand() {
   return (
     <>
       <div className="pitch">
-        <p className="eyebrow">NASCON · Bahria University</p>
+        <p className="eyebrow">Events · Competitions · Workshops</p>
         <h2>
           Hack, code and compete. <span className="grad-text">All in one place.</span>
         </h2>
         <p className="lead">
-          Register your team for hackathons, speed programming and every NASCON contest, pay your fee, chat with
+          Register your team for hackathons, speed programming and every other event on Eventide, pay your fee, chat with
           your event and watch the leaderboard update live.
         </p>
       </div>
       <div className="auth-showcase" aria-hidden="true">
         <div className="showcase-card showcase-a">
           <span className="showcase-tag">Hackathon</span>
-          <strong>NASCON Hackathon</strong>
+          <strong>Campus Hackathon</strong>
           <span>24 hours · Teams of 4</span>
         </div>
         <div className="showcase-card showcase-b">
