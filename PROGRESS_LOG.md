@@ -609,3 +609,9 @@ Your decisions from the chat, built:
   - API tests read field errors from the wrong place (`error.field` instead of `error.details.field`); corrected.
 - **Tests** (beside their files): server `Room`, `AccommodationRequest`, `AccommodationAllocator`, `AccommodationPayment`, `Report`, `AccommodationService`, `ReportService`, `accommodationRoutes`, `reportRoutes`, `090_accommodation`; client `stayFormat` and one per new page. The layout test that used the accommodation page as an "unbuilt page" now uses an unknown path. Rows T9-01..T9-16 in `docs/TEST_TABLE.md`.
 - **Results:** server lint clean, full run on a freshly reset test database 491/491; client lint clean, 155/155.
+
+## 2026-12-10 — Module 9 merged into main
+
+- `feature/module-9-accommodation-reports` merged `--no-ff` into `main` (merge 5022dd4).
+- Retest on main: client lint clean, 155/155; server lint clean, full run 469/491 with 22 failures in 5 files, all network drops (`getaddrinfo ENOTFOUND` on the Neon host and 30 s timeouts, run times of hours from the machine sleeping). Those 5 files rerun: 36/36 passed.
+- Dev database reset with the Module 9 schema and hostel seed.
