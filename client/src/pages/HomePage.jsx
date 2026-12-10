@@ -190,7 +190,13 @@ function ParticipantBoard({ w }) {
     <>
       <dl className="stats">
         <StatTile label="Confirmed places" value={s.confirmed} icon="ticket" tone="lime" />
-        <StatTile label="Waiting for payment" value={s.pendingPayment} note={s.nextHoldEndsAt ? `${timeLeft(s.nextHoldEndsAt)} left to pay` : null} icon="card" tone="amber" />
+        <StatTile
+          label="Waiting for payment"
+          value={s.pendingPayment}
+          note={s.nextHoldEndsAt ? `${timeLeft(s.nextHoldEndsAt)} left to pay` : s.paymentsUnderReview ? `${plural(s.paymentsUnderReview, 'payment')} being checked` : null}
+          icon="card"
+          tone="amber"
+        />
         <StatTile
           label="Room"
           value={stay ? (stay.roomName ?? STAY_STATUS[stay.status].label) : 'None'}
@@ -233,7 +239,7 @@ function ParticipantBoard({ w }) {
                       {formatDay(r.round.startsAt)}, {formatTime(r.round.startsAt)}
                     </td>
                     <td>
-                      <span className={`badge badge-reg-${r.status}`}>{REGISTRATION_STATUS[r.status]}</span>
+                      <span className={`badge badge-reg-${r.status}`}>{r.paymentUnderReview ? 'Payment sent' : REGISTRATION_STATUS[r.status]}</span>
                     </td>
                   </tr>
                 ))}
