@@ -731,3 +731,8 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 .chat-list-item .chat-list-text { flex: 1; }
 .chat-head-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .chat-msg-meta .avatar { font-size: 9px !important; }
+
+/* ---- my registrations ---- */
+.event-card.reg-card { padding: 18px; gap: 12px; }
+.reg-card .card-top { gap: 14px; }
+.reg-card .event-art-thumb { width: 56px; height: 56px; }
