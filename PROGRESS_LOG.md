@@ -615,3 +615,9 @@ Your decisions from the chat, built:
 - `feature/module-9-accommodation-reports` merged `--no-ff` into `main` (merge 5022dd4).
 - Retest on main: client lint clean, 155/155; server lint clean, full run 469/491 with 22 failures in 5 files, all network drops (`getaddrinfo ENOTFOUND` on the Neon host and 30 s timeouts, run times of hours from the machine sleeping). Those 5 files rerun: 36/36 passed.
 - Dev database reset with the Module 9 schema and hostel seed.
+
+## 2026-12-10 — Dev database holds demo data: no more dev resets
+
+- Fahad added demo data on the dev branch (organizer, judge, sponsor, 6 participants, 5 events, registrations, payments, a team), all created after the last dev reset (10:55 UTC), so it is intact.
+- Rule from now on: only the test branch is ever reset (`npm run db:reset:test`); tests never touch dev. Future schema additions go into dev as additive changes, after asking, never by rebuilding it.
+- Earlier dev resets: Modules 1, 2 and 9 are logged; Module 3 was skipped on purpose; Modules 4 to 8 were not logged.
