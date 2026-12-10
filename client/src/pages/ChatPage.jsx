@@ -7,7 +7,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { chatApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
-import { ErrorAlert } from '../components/ui';
+import { Avatar, ErrorAlert } from '../components/ui';
+import { Icon } from '../components/icons';
+import { eventArt } from '../lib/eventArt';
+
+// Round event badge in the chat list and thread header, coloured by event kind.
+function ChatBadge({ title, size = 40 }) {
+  const art = eventArt({ title });
+  return (
+    <span
+      className="side-icon"
+      aria-hidden="true"
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${art.colours[0]}, ${art.colours[1]})` }}
+    >
+      <Icon name={art.icon} size={Math.round(size * 0.42)} />
+    </span>
+  );
+}
 import { chatTime, mergeMessages, MAX_MESSAGE } from '../lib/chatFormat';
 import { useLiveRefresh } from '../live/useLive';
 import { LiveBadge } from '../components/LiveBadge';
@@ -23,6 +39,7 @@ function ChatList({ chats, currentId }) {
         return (
           <li key={c.eventId}>
             <Link to={`/chat/${c.eventId}`} className={`chat-list-item${current ? ' is-current' : ''}`} aria-current={current ? 'page' : undefined}>
+              <ChatBadge title={c.title} />
               <span className="chat-list-text">
                 <span className="cell-name">{c.title}</span>
                 <span className="cell-sub">{c.status === 'completed' || c.status === 'cancelled' ? 'Read-only' : c.status === 'ongoing' ? 'Happening now' : 'Upcoming'}</span>
@@ -54,6 +71,7 @@ function Message({ m, canModerate, onDelete }) {
   return (
     <article className={`chat-msg${m.mine ? ' chat-msg-mine' : ''}`}>
       <div className="chat-msg-meta">
+        {!m.mine && <Avatar name={m.sender.name} size={22} />}
         <strong>{m.mine ? 'You' : m.sender.name}</strong>
         {m.sender.badge && <span className={`role-badge role-${m.sender.badge.toLowerCase()}`}>{m.sender.badge}</span>}
         {m.sender.teamName && <span>· {m.sender.teamName}</span>}
@@ -236,9 +254,12 @@ function Thread({ eventId, onActivity }) {
   return (
     <>
       <div className="chat-head">
-        <div>
-          <h2 id="thread-h">{chat.event.title}</h2>
-          <span className="cell-sub">Participants, organizer and judges</span>
+        <div className="chat-head-title">
+          <ChatBadge title={chat.event.title} size={44} />
+          <div>
+            <h2 id="thread-h">{chat.event.title}</h2>
+            <span className="cell-sub">Participants, organizer and judges</span>
+          </div>
         </div>
         {chat.readOnly ? <span className="badge badge-completed">Read-only</span> : <LiveBadge status={liveStatus} />}
       </div>

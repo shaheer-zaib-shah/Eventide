@@ -725,3 +725,9 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 @media (max-width: 640px) { .bar-row { grid-template-columns: minmax(0, 1fr) 80px; } .bar-track { grid-column: 1 / -1; grid-row: 2; } }
 .table-compact { min-width: 0; }
 .table-compact td, .table-compact th { padding: 10px 14px; }
+
+/* ---- chat: event badges and sender avatars ---- */
+.chat-list-item { justify-content: flex-start; gap: 12px; }
+.chat-list-item .chat-list-text { flex: 1; }
+.chat-head-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.chat-msg-meta .avatar { font-size: 9px !important; }
