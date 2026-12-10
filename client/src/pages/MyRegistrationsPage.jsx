@@ -23,6 +23,8 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
   const active = isActiveRegistration(r);
   const leads = r.kind !== 'team' || r.team.leaderId === userId;
   const pending = r.status === 'pending_payment';
+  // A payment was sent and waits for the organizer: nothing more to pay, and the place is kept (FR-REG-06).
+  const sent = pending && r.paymentUnderReview;
   const started = new Date(r.event.startsAt) <= new Date();
 
   async function cancel() {
@@ -50,10 +52,15 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
             {formatDay(r.event.startsAt)} · {formatTime(r.event.startsAt)} · {entryLine(r, userId)}
           </p>
         </div>
-        <span className={`badge badge-reg-${r.status}`}>{REGISTRATION_STATUS[r.status]}</span>
+        <span className={`badge badge-reg-${r.status}`}>{sent ? 'Payment sent' : REGISTRATION_STATUS[r.status]}</span>
       </div>
       <p style={{ fontSize: 14 }}>{memberNames(r)}</p>
-      {pending && (
+      {sent && (
+        <div className="check check-idle">
+          <span>Payment sent. The organizer is checking it; your place is kept until they do.</span>
+        </div>
+      )}
+      {pending && !sent && (
         <div className="check check-warn">
           <span>
             Place held until <strong>{formatMoment(r.holdExpiresAt)}</strong> · {timeLeft(r.holdExpiresAt)} left to pay {money(r.event.fee)}.
@@ -76,9 +83,14 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
         </div>
       )}
       <div className="chips" style={{ alignItems: 'center' }}>
-        {pending && leads && (
+        {pending && !sent && leads && (
           <Link to={`/payments/registrations/${r.id}`} className="btn btn-amber btn-small" aria-label={`Pay now for ${r.event.title}`}>
             Pay now
+          </Link>
+        )}
+        {sent && (
+          <Link to={`/payments/registrations/${r.id}`} className="btn btn-outline btn-small" aria-label={`See the payment for ${r.event.title}`}>
+            See payment
           </Link>
         )}
         {r.status === 'confirmed' && (r.event.status === 'ongoing' || r.event.status === 'completed') && (
