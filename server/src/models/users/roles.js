@@ -17,6 +17,7 @@ class Admin extends User {
   getDashboard() {
     return {
       title: 'Admin dashboard',
+      widgets: ['adminSummary', 'liveEvents', 'notifications'], // built by DashboardService for this user only
       menu: [
         { label: 'Dashboard', path: '/admin' },
         { label: 'Users', path: '/admin/users' },
@@ -60,6 +61,7 @@ class Organizer extends User {
   getDashboard() {
     return {
       title: 'Organizer dashboard',
+      widgets: ['organizerSummary', 'organizerEvents', 'notifications'], // built by DashboardService for this user only
       menu: [
         { label: 'Dashboard', path: '/organizer' },
         { label: 'My events', path: '/organizer/events' },
@@ -104,6 +106,7 @@ class Participant extends User {
   getDashboard() {
     return {
       title: 'Participant dashboard',
+      widgets: ['participantSummary', 'upcomingRounds', 'myResults', 'notifications'], // built by DashboardService for this user only
       menu: [
         { label: 'Dashboard', path: '/participant' },
         { label: 'Browse events', path: '/events' },
@@ -139,6 +142,7 @@ class Judge extends User {
   getDashboard() {
     return {
       title: 'Judge dashboard',
+      widgets: ['judgeRounds', 'notifications'], // built by DashboardService for this user only
       menu: [
         { label: 'Dashboard', path: '/judge' },
         { label: 'Score teams', path: '/judge/scoring' },
@@ -177,6 +181,7 @@ class Sponsor extends User {
   getDashboard() {
     return {
       title: 'Sponsor dashboard',
+      widgets: ['sponsorships', 'notifications'], // built by DashboardService for this user only
       menu: [
         { label: 'Dashboard', path: '/sponsor' },
         { label: 'Packages', path: '/sponsor/packages' },

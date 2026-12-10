@@ -745,3 +745,14 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 /* ---- empty states: one shared look with an icon ---- */
 .empty { padding: 40px 20px; font-size: 15px; text-align: center; }
 .empty::before { content: ''; display: block; margin: 0 auto 12px; width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='%23a597ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='3'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4M9.5 15h5'/%3E%3C/svg%3E") center / 26px no-repeat; border: 1px solid rgba(139, 124, 255, 0.3); }
+
+/* ---- Module 10: role dashboards (dark glass theme) ----------------------------- */
+.stat .stat-note { margin: 2px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.dash-chart { display: flex; flex-direction: column; gap: 10px; }
+.dash-chart .field-hint { margin: 0; }
+.dash-feed { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.dash-feed li { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-soft); }
+.dash-feed li.is-unread { border-color: rgba(139, 124, 255, 0.45); }
+.dash-feed a, .dash-feed strong { font-size: 14px; font-weight: 700; color: var(--text); text-decoration: none; }
+.dash-feed a:hover { color: var(--accent-strong); }
+.dash-feed span { font-size: 13px; color: var(--muted); }
