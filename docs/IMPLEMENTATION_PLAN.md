@@ -30,7 +30,7 @@ Build order for Assignment 4, derived from the approved proposal, SRS v1.0 and S
 ## Module 0 — Foundations
 - **Database:** `db:reset` runner, `btree_gist` extension, app settings table (platform-wide seat-hold hours; no convention dates — see "Scope decision" below).
 - **Backend:** error hierarchy (`AppError` → `ValidationError`, `AuthError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `RuleViolationError`, `RateLimitError`), `DbErrorMapper`, central error handler, async wrapper, request IDs, body limits; `BaseRepository` (`findById`, `findAll`, `query`, `withTransaction`); `validate` and `rateLimit` middleware; `helmet`, CORS.
-- **UI:** Vite + React app, router, `apiClient` (JWT, typed errors, 401 → login), `AuthContext`, `ErrorBoundary`. **Visual parts wait for the design chosen in Claude Design** — layout (top bar + side menu, drawer < 768 px), `FormField`, `DataTable`, toasts — and are built at the start of Module 1 with the chosen design.
+- **UI:** Vite + React app, router, `apiClient` (JWT, typed errors, 401 → login), `AuthContext`, `ErrorBoundary`. **Visual parts wait for the chosen design** — layout (top bar + side menu, drawer < 768 px), `FormField`, `DataTable`, toasts — and are built at the start of Module 1 with the chosen design.
 - **Tests:** malformed JSON → 400; unknown error → generic 500 and server stays up; `DbErrorMapper` codes; health check; layout renders and collapses on mobile.
 
 ## Module 1 — User Management (FR-UM-01..09, BR-15)
