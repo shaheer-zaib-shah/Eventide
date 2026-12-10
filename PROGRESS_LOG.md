@@ -660,3 +660,4 @@ Your decisions from the chat, built:
 - **Final full run:** test database built from `database/schema.sql` only; server 64 suites, 505/505 passed (1089 s); client 162/162. Rows T11-01 to T11-03 in `docs/TEST_TABLE.md`.
 - **Docs:** `docs/REFACTORING.md` (five refactorings with before/after commits), `docs/API.md` (every endpoint, roles, error codes), README updated (PostgreSQL 18 on Neon, real setup and test commands, API port 5000, links to the new docs).
 - **Still open:** screenshots, NFR checks (360–1920 px, Lighthouse, load test), prototype export, report, SRS/SDS differences, tag `v1.0`, deliverable zip.
+- **2026-12-11:** browse, login and sign-up pages no longer describe Eventide as NASCON-only (affected client tests 31/31). Project report (PDF, 22 pages) and 12-slide presentation prepared outside the repository for submission.
