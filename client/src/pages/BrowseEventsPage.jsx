@@ -45,7 +45,7 @@ function TrendingBanner({ events }) {
             <span className="host host-light">
               <Avatar name={current.organizer?.name ?? 'Eventide'} size={30} />
               <span>
-                Hosted by <strong>{current.organizer?.name ?? 'NASCON'}</strong>
+                Hosted by <strong>{current.organizer?.name ?? 'the organizer'}</strong>
               </span>
             </span>
             <p className="trending-meta">
@@ -135,7 +135,7 @@ export function BrowseEventsPage() {
       <div className="page-head">
         <div>
           <h1>Browse events</h1>
-          <p className="page-sub">Hackathons, coding contests and every NASCON competition. Pick one to see its rounds, rules and fee.</p>
+          <p className="page-sub">Hackathons, coding contests, workshops and more, each with its own dates. Pick one to see its rounds, rules and fee.</p>
         </div>
       </div>
 
