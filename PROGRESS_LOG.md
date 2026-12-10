@@ -638,3 +638,10 @@ Your decisions from the chat, built:
 - **Checked on dev data (read-only queries):** the queries run on Fahad's demo data and give sensible figures (e.g. Sara Malik: 5 events, 8 confirmed entries, 2 payments to verify).
 - **Tests:** server `DashboardService.test.js`, `routes/dashboardRoutes.test.js`; client `BarList.test.jsx`, `HomePage.test.jsx` rewritten for the new API. Rows T10-01..T10-08 in `docs/TEST_TABLE.md`.
 - **Results:** server lint clean, full run on a freshly reset test branch 501/501; client lint clean, 161/161, build OK.
+
+## 2026-12-10 — Module 10 merged into main
+
+- `feature/module-10-dashboards` merged `--no-ff` into `main` (merge 5db995b); no new commits on GitHub's main in between.
+- Retest on main: client lint clean, 161/161; server lint clean, full run on a freshly reset test branch 501/501.
+- Fahad's dashboard (`HomePage.jsx`) is the base: his layout, stat tiles, event rows, open-event cards, quick actions and chats panel are kept; its figures now come from `GET /api/dashboard` instead of being counted in the browser, and some of his tiles were replaced (listed in the Module 10 entry's client notes and in the summary to the team).
+- Dev database not touched (no schema change).
