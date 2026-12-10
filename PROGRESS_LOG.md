@@ -643,5 +643,5 @@ Your decisions from the chat, built:
 
 - `feature/module-10-dashboards` merged `--no-ff` into `main` (merge 5db995b); no new commits on GitHub's main in between.
 - Retest on main: client lint clean, 161/161; server lint clean, full run on a freshly reset test branch 501/501.
-- Fahad's dashboard (`HomePage.jsx`) is the base: his layout, stat tiles, event rows, open-event cards, quick actions and chats panel are kept; its figures now come from `GET /api/dashboard` instead of being counted in the browser, and some of his tiles were replaced (listed in the Module 10 entry's client notes and in the summary to the team).
+- Fahad's dashboard (`HomePage.jsx`) is the base: his layout, stat tiles, event rows, open-event cards, quick actions and chats panel are kept; its figures now come from `GET /api/dashboard` instead of being counted in the browser, and some of his content changed: participant "Coming up" tile → "Room" and "Unread chat" (wireframe S2), "Your upcoming events" list → upcoming rounds table; organizer "Open for entries", "Happening now" and "Drafts" tiles folded into "Your events" (plus confirmed entries, payments to verify, income); judge, sponsor and Admin boards got more figures; his three dashboard tests were replaced by six against the new API.
 - Dev database not touched (no schema change).
