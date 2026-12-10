@@ -122,3 +122,8 @@ export const reportsApi = {
   get: (type, params = {}) => api.get(`/reports/${type}${query(params)}`),
   exportCsv: (type, params = {}) => apiDownload(`/reports/${type}${query({ ...params, format: 'csv' })}`),
 };
+
+// Module 10: the logged-in user's own dashboard; its widgets depend on the role.
+export const dashboardApi = {
+  get: () => api.get('/dashboard'),
+};

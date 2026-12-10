@@ -1,4 +1,4 @@
-// Role dashboards against a fake API: what each role sees on its home page.
+// Role dashboards (Module 10) against a fake API: what each role sees on its home page.
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -23,7 +23,12 @@ const USERS = {
   participant: { id: 4, fullName: 'Hamza Tariq', role: 'participant' },
   organizer: { id: 7, fullName: 'Sara Malik', role: 'organizer' },
   judge: { id: 9, fullName: 'Dr. Ayesha Noor', role: 'judge' },
+  sponsor: { id: 11, fullName: 'Techlogix Team', role: 'sponsor' },
+  admin: { id: 1, fullName: 'System Administrator', role: 'admin' },
 };
+
+const NO_NOTES = { unread: 0, latest: [] };
+const dash = (role, widgets) => () => [200, { dashboard: { title: `${role} dashboard`, role, widgets } }];
 
 function mockApi(handlers) {
   vi.stubGlobal(
@@ -64,31 +69,36 @@ afterEach(() => {
 });
 
 describe('role dashboards', () => {
-  test('participant: counts, upcoming places, open events and event chats', async () => {
+  test('participant: counts, upcoming rounds, scores, notifications, open events and chats', async () => {
     const hack = event(1, 'NASCON Hackathon');
-    const speed = event(2, 'Speed Programming');
     const quiz = event(3, 'Tech Quiz', { category: 'general' });
     loggedInAs(USERS.participant, {
-      'GET /registrations/mine': () => [
-        200,
-        {
-          registrations: [
-            { id: 31, kind: 'team', status: 'confirmed', event: hack, team: { name: 'Null Pointers', leaderId: 4 } },
-            { id: 32, kind: 'individual', status: 'pending_payment', holdExpiresAt: soon(1), event: speed },
-            { id: 33, kind: 'individual', status: 'cancelled', event: quiz },
-          ],
-        },
-      ],
-      'GET /events': () => [200, { events: [hack, speed, quiz], page: 1, pageSize: 6, total: 3 }],
+      'GET /dashboard': dash('participant', {
+        participantSummary: { confirmed: 2, pendingPayment: 1, nextHoldEndsAt: soon(1), stay: { id: 5, status: 'allocated', roomType: 'double', checkIn: '2026-12-19', checkOut: '2026-12-22', roomName: 'A-201' }, unreadChat: { messages: 3, chats: 1 } },
+        upcomingRounds: [
+          { registrationId: 31, status: 'confirmed', event: { id: 1, title: 'NASCON Hackathon', category: 'tech' }, teamName: 'Null Pointers', round: { id: 7, name: 'Round 1', venue: 'Auditorium A', startsAt: soon(3), endsAt: soon(3, 12) } },
+          { registrationId: 32, status: 'pending_payment', event: { id: 2, title: 'Speed Programming', category: 'tech' }, teamName: null, round: { id: 8, name: 'Prelims', venue: 'Lab 01', startsAt: soon(4), endsAt: soon(4, 12) } },
+        ],
+        myResults: [{ event: { id: 9, title: 'Old Quiz' }, round: { id: 4, name: 'Final' }, score: 8.4, rank: 2, ranked: 12 }],
+        notifications: { unread: 1, latest: [{ id: 1, kind: 'payment_verified', title: 'Payment verified', body: '', link: '/payments', createdAt: soon(-1), read: false }] },
+      }),
+      'GET /events': () => [200, { events: [hack, quiz], page: 1, pageSize: 6, total: 2 }],
       'GET /chats': () => [200, { chats: [{ eventId: 1, title: 'NASCON Hackathon', status: 'published', unread: 3 }] }],
     });
     renderAt('/participant');
 
     expect(await screen.findByRole('heading', { name: 'Welcome, Hamza' })).toBeInTheDocument();
-    const upcoming = (await screen.findByRole('heading', { name: 'Your upcoming events' })).closest('section');
-    expect(within(upcoming).getByRole('link', { name: /NASCON Hackathon/ })).toHaveAttribute('href', '/events/1');
-    expect(within(upcoming).queryByRole('link', { name: /Tech Quiz/ })).not.toBeInTheDocument(); // cancelled places are not shown
-    expect(within(upcoming).getByRole('link', { name: /Speed Programming/ })).toHaveAttribute('href', '/payments/registrations/32');
+    expect((await screen.findByText('Confirmed places')).closest('.stat')).toHaveTextContent('2');
+    expect(screen.getByText('Room').closest('.stat')).toHaveTextContent('A-201');
+    expect(screen.getByText('Unread chat').closest('.stat')).toHaveTextContent('in 1 event chat');
+
+    const upcoming = screen.getByRole('heading', { name: 'Your upcoming rounds' }).closest('section');
+    expect(within(upcoming).getByRole('link', { name: 'NASCON Hackathon' })).toHaveAttribute('href', '/events/1');
+    expect(within(upcoming).getByRole('link', { name: 'Speed Programming' })).toHaveAttribute('href', '/payments/registrations/32');
+    expect(within(upcoming).getByText('Auditorium A')).toBeInTheDocument();
+
+    expect(within(screen.getByRole('figure', { name: 'Your scores' })).getByText('8.4 · 2 of 12')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Payment verified' })).toHaveAttribute('href', '/payments');
 
     // Only events the participant has not joined are suggested.
     const open = (await screen.findByRole('heading', { name: 'Open for registration' })).closest('section');
@@ -97,43 +107,103 @@ describe('role dashboards', () => {
 
     const chats = await screen.findByRole('complementary', { name: 'Event chats' });
     expect(await within(chats).findByLabelText('3 unread')).toBeInTheDocument();
-    expect(within(chats).getByRole('link', { name: /NASCON Hackathon/ })).toHaveAttribute('href', '/chat/1');
   });
 
-  test('organizer: events by status with links to manage them', async () => {
+  test('organizer: figures, what needs attention, events to manage and seats filled', async () => {
     loggedInAs(USERS.organizer, {
-      'GET /events/mine': () => [
-        200,
-        {
-          events: [
-            event(1, 'NASCON Hackathon'),
-            event(2, 'Robo Wars', { status: 'draft' }),
-            event(3, 'Valorant Cup', { status: 'ongoing', category: 'gaming' }),
-            event(4, 'Old Quiz', { status: 'completed' }),
-          ],
-        },
-      ],
+      'GET /dashboard': dash('organizer', {
+        organizerSummary: { events: 4, ongoing: 1, open: 2, drafts: 1, confirmedEntries: 42, paymentsToVerify: 3, oldestPendingAt: soon(-1), incomeVerified: 84000, incomePending: 12000, roundsWithoutJudge: 1, guestsArrivingToday: 0 },
+        organizerEvents: [
+          { id: 1, title: 'NASCON Hackathon', category: 'tech', status: 'published', startsAt: soon(3), endsAt: soon(3, 18), maxEntries: 20, entriesTaken: 8, entriesLeft: 12, confirmed: 6 },
+          { id: 2, title: 'Robo Wars', category: 'tech', status: 'draft', startsAt: soon(9), endsAt: soon(9, 18), maxEntries: 10, entriesTaken: 0, entriesLeft: 10, confirmed: 0 },
+        ],
+        notifications: NO_NOTES,
+      }),
       'GET /chats': () => [200, { chats: [] }],
     });
     renderAt('/organizer');
 
     expect(await screen.findByRole('heading', { name: 'Welcome, Sara' })).toBeInTheDocument();
-    const section = (await screen.findByRole('heading', { name: 'Events to look after' })).closest('section');
-    expect(within(section).getByRole('link', { name: 'Manage Robo Wars' })).toHaveAttribute('href', '/organizer/events/2');
-    expect(within(section).queryByText('Old Quiz')).not.toBeInTheDocument(); // finished events drop off
-    expect(screen.getByText('Open for entries').closest('.stat')).toHaveTextContent('1');
-    expect(screen.getByText(/once your place is confirmed/)).toBeInTheDocument();
+    expect((await screen.findByText('Confirmed entries')).closest('.stat')).toHaveTextContent('42');
+    expect(screen.getByText('Income verified').closest('.stat')).toHaveTextContent('12,000 pending');
+    expect(screen.getByRole('link', { name: '3 payments to verify' })).toHaveAttribute('href', '/organizer/payments');
+    expect(screen.getByRole('link', { name: '1 round with no judge yet' })).toHaveAttribute('href', '/organizer/judges');
+    expect(screen.queryByText(/hostel guest/)).not.toBeInTheDocument(); // nothing due is not listed
+    expect(screen.getByRole('link', { name: 'Manage Robo Wars' })).toHaveAttribute('href', '/organizer/events/2');
+    const seats = screen.getByRole('figure', { name: 'Seats filled per event' });
+    expect(within(seats).getByText('6 of 20')).toBeInTheDocument();
+    expect(within(seats).queryByText('Robo Wars')).not.toBeInTheDocument(); // drafts have no entries to chart
   });
 
-  test('judge: assigned rounds; a dashboard block that fails to load stays hidden', async () => {
+  test('judge: rounds still to score and progress per round', async () => {
     loggedInAs(USERS.judge, {
-      'GET /judging/rounds': () => [200, { rounds: [{ id: 5, name: 'Final', startsAt: soon(2), event: event(1, 'NASCON Hackathon') }] }],
+      'GET /dashboard': dash('judge', {
+        judgeRounds: [
+          { event: { id: 1, title: 'NASCON Hackathon', category: 'tech' }, round: { id: 5, name: 'Final', venue: 'Main Hall', startsAt: soon(2), endsAt: soon(2, 12), resultsPublished: false }, entries: 8, scored: 5 },
+          { event: { id: 2, title: 'Tech Quiz', category: 'general' }, round: { id: 6, name: 'Round 1', venue: 'Lab 01', startsAt: soon(-2), endsAt: soon(-2, 12), resultsPublished: true }, entries: 4, scored: 4 },
+        ],
+        notifications: NO_NOTES,
+      }),
       // no GET /chats handler: the chat list fails with 404
     });
     renderAt('/judge');
 
     expect(await screen.findByRole('heading', { name: 'Welcome, Ayesha' })).toBeInTheDocument();
-    expect(await screen.findByText('Final', { exact: false })).toBeInTheDocument();
+    expect((await screen.findByText('Entries to score')).closest('.stat')).toHaveTextContent('3'); // 8 - 5; the published round is done
+    expect(screen.getByText('Score sheets done').closest('.stat')).toHaveTextContent('9');
+    expect(screen.getByRole('link', { name: 'Score NASCON Hackathon, Final' })).toHaveTextContent('5 of 8 scored');
+    expect(screen.queryByRole('link', { name: /Score Tech Quiz/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('figure', { name: 'Scoring progress' })).getByText('4 of 4')).toBeInTheDocument();
     expect(await screen.findByText('Chats could not be loaded.')).toBeInTheDocument();
+  });
+
+  test('sponsor: sponsorships with a link to pay, and deliverables done', async () => {
+    loggedInAs(USERS.sponsor, {
+      'GET /dashboard': dash('sponsor', {
+        sponsorships: [
+          { id: 3, status: 'active', price: 250000, activatedAt: soon(-5), event: { id: 1, title: 'NASCON Hackathon', category: 'tech' }, packageName: 'Gold', deliverables: 5, delivered: 3 },
+          { id: 4, status: 'pending_payment', price: 150000, activatedAt: null, event: { id: 2, title: 'AI/ML Challenge', category: 'tech' }, packageName: 'Silver', deliverables: 0, delivered: 0 },
+        ],
+        notifications: NO_NOTES,
+      }),
+      'GET /events': () => [200, { events: [], page: 1, pageSize: 6, total: 0 }],
+    });
+    renderAt('/sponsor');
+
+    expect((await screen.findByText('Deliverables done', { selector: 'dt' })).closest('.stat')).toHaveTextContent('3 of 5');
+    expect(screen.getByRole('link', { name: 'Silver sponsorship of AI/ML Challenge' })).toHaveAttribute('href', '/payments/sponsorships/4');
+    expect(within(screen.getByRole('figure', { name: 'Deliverables done' })).getByText('3 of 5')).toBeInTheDocument();
+    expect(screen.getByText('Nothing new. Updates about your events appear here.')).toBeInTheDocument();
+  });
+
+  test('admin: Eventide-wide figures, accounts by role, and nothing due says so', async () => {
+    loggedInAs(USERS.admin, {
+      'GET /dashboard': dash('admin', {
+        adminSummary: {
+          accounts: 10,
+          accountsByRole: [{ role: 'participant', count: 6 }, { role: 'organizer', count: 1 }, { role: 'judge', count: 1 }, { role: 'sponsor', count: 1 }, { role: 'admin', count: 1 }],
+          eventsLive: 5, eventsOngoing: 1, paymentsPending: 0, stayPaymentsToVerify: 0, refundsPending: 0, waitlisted: 0, hostelTonight: { guests: 18, places: 40 },
+        },
+        liveEvents: [{ id: 3, title: 'Tech Quiz', category: 'general', status: 'ongoing', startsAt: soon(0), endsAt: soon(0, 18), maxEntries: 30, entriesTaken: 24, entriesLeft: 6, confirmed: 24, organizer: 'Sara Malik' }],
+        notifications: NO_NOTES,
+      }),
+      'GET /chats': () => [200, { chats: [] }],
+    });
+    renderAt('/admin');
+
+    expect((await screen.findByText('Hostel tonight')).closest('.stat')).toHaveTextContent('18 of 40');
+    expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tech Quiz' })).toHaveTextContent('Sara Malik');
+    expect(within(screen.getByRole('figure', { name: 'Accounts by role' })).getByText('Participants')).toBeInTheDocument();
+  });
+
+  test('a dashboard that cannot load says why and keeps the rest of the page', async () => {
+    loggedInAs(USERS.organizer, {
+      'GET /dashboard': () => [500, { error: { code: 'INTERNAL', message: 'Something went wrong on our side.' } }],
+      'GET /chats': () => [200, { chats: [] }],
+    });
+    renderAt('/organizer');
+    expect(await screen.findByText('Something went wrong on our side.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome, Sara' })).toBeInTheDocument();
   });
 });
