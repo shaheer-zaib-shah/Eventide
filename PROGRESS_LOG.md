@@ -621,3 +621,20 @@ Your decisions from the chat, built:
 - Fahad added demo data on the dev branch (organizer, judge, sponsor, 6 participants, 5 events, registrations, payments, a team), all created after the last dev reset (10:55 UTC), so it is intact.
 - Rule from now on: only the test branch is ever reset (`npm run db:reset:test`); tests never touch dev. Future schema additions go into dev as additive changes, after asking, never by rebuilding it.
 - Earlier dev resets: Modules 1, 2 and 9 are logged; Module 3 was skipped on purpose; Modules 4 to 8 were not logged.
+
+## 2026-12-10 — Module 10: Dashboards (branch `feature/module-10-dashboards`)
+
+- **Before starting:** main had two new pull requests from Fahad (UI polish, docs wording). My unpushed log commit was rebased on top of them; nothing conflicted.
+- **Design:** a design canvas "Eventide Module 10 dashboards" with the five role dashboards in Fahad's dark glass theme, following wireframe S2 (stat tiles, upcoming rounds table, notifications).
+- **Database:** no change. The dashboards read existing tables and views (`v_event_seats`, `v_judge_totals`, `v_round_leaderboard`), so the dev database and its demo data were not touched.
+- **Backend:**
+  - Each role's `getDashboard()` now also lists its widgets (SDS 3.2 polymorphism): participant `participantSummary`, `upcomingRounds`, `myResults`, `notifications`; organizer `organizerSummary`, `organizerEvents`, `notifications`; judge `judgeRounds`, `notifications`; sponsor `sponsorships`, `notifications`; admin `adminSummary`, `liveEvents`, `notifications`.
+  - `DashboardRepository`: read-only queries, each for the requesting user only (Admin: all of Eventide).
+  - `DashboardService` builds exactly the widgets the role lists, from the logged-in user's own id; an unknown widget is a programming error.
+  - `GET /api/dashboard` (any logged-in role).
+- **Client:**
+  - The home page of every role now shows server figures: stat tiles, a table or event rows, a bar chart (single colour, values written on the bars), a "needs your attention" list for organizers and the Admin, notifications, and Fahad's open-events cards and chats panel. It reloads live on the user's own channel (and the hostel channel for the Admin).
+  - The bar chart is now one shared component (`BarList`), used by the dashboards and the reports.
+- **Checked on dev data (read-only queries):** the queries run on Fahad's demo data and give sensible figures (e.g. Sara Malik: 5 events, 8 confirmed entries, 2 payments to verify).
+- **Tests:** server `DashboardService.test.js`, `routes/dashboardRoutes.test.js`; client `BarList.test.jsx`, `HomePage.test.jsx` rewritten for the new API. Rows T10-01..T10-08 in `docs/TEST_TABLE.md`.
+- **Results:** server lint clean, full run on a freshly reset test branch 501/501; client lint clean, 161/161, build OK.

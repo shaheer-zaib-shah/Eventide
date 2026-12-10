@@ -299,3 +299,16 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T9-14 | FR-RPT-05 | Organizer exports a report | CSV holds only their own events; formula-like cells made harmless | as expected | Pass | `routes/reportRoutes.test.js`, `Report.test.js` |
 | T9-15 | FR-RPT-04, FR-RPT-05 | Organizer opens occupancy; participant opens reports; bad type or date | 403; 403; 400 | as expected | Pass | `routes/reportRoutes.test.js`, `ReportService.test.js` |
 | T9-16 | UI | Request form, pay page, hostel page, guests page, reports page | Charge worked out live; only fitting rooms offered; check-in/out; chart + table + CSV | as expected | Pass | `AccommodationPage.test.jsx`, `PayStayPage.test.jsx`, `AdminHostelPage.test.jsx`, `OrganizerGuestsPage.test.jsx`, `ReportsPage.test.jsx` |
+
+## Module 10 — Dashboards (run 2026-12-10: server 501/501, client 161/161 passed)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T10-01 | SDS 3.2 getDashboard() | Each of the five roles opens `GET /api/dashboard` | Each gets only its own widgets (e.g. judge: rounds + notifications) | as expected | Pass | `routes/dashboardRoutes.test.js`, `DashboardService.test.js` |
+| T10-02 | Security | `GET /api/dashboard` with no token | 401 | as expected | Pass | `routes/dashboardRoutes.test.js` |
+| T10-03 | Module 10 | Organizer with 2 confirmed entries; another organizer's event with 1 | Only own event listed (2 of 40, 38 left); confirmed entries and event counts equal the database | as expected | Pass | `routes/dashboardRoutes.test.js` |
+| T10-04 | S2 wireframe | Participant confirmed in one event | 1 confirmed place, no stay, its "Main" round listed as upcoming | as expected | Pass | `routes/dashboardRoutes.test.js` |
+| T10-05 | Module 10 | Judge assigned to a round with 1 confirmed entry | Round listed with 1 entry, 0 scored | as expected | Pass | `routes/dashboardRoutes.test.js` |
+| T10-06 | Module 10 | Admin dashboard | Accounts, accounts per role and live events equal the database | as expected | Pass | `routes/dashboardRoutes.test.js` |
+| T10-07 | Module 10 | A judge's dashboard is built | No participant, organizer or admin query runs; unread chat is summed over chats | as expected | Pass | `DashboardService.test.js` |
+| T10-08 | UI | Dashboards of all five roles; the API failing | Stat tiles, tables, bar charts with values, attention list, notifications; an error message with the rest of the page kept | as expected | Pass | `HomePage.test.jsx`, `BarList.test.jsx` |

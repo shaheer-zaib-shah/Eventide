@@ -16,6 +16,7 @@ const NotificationRepository = require('./repositories/NotificationRepository');
 const SponsorshipRepository = require('./repositories/SponsorshipRepository');
 const AccommodationRepository = require('./repositories/AccommodationRepository');
 const ReportRepository = require('./repositories/ReportRepository');
+const DashboardRepository = require('./repositories/DashboardRepository');
 const PasswordHasher = require('./services/PasswordHasher');
 const TokenService = require('./services/TokenService');
 const HealthService = require('./services/HealthService');
@@ -34,6 +35,7 @@ const LiveService = require('./services/LiveService');
 const SponsorshipService = require('./services/SponsorshipService');
 const AccommodationService = require('./services/AccommodationService');
 const ReportService = require('./services/ReportService');
+const DashboardService = require('./services/DashboardService');
 const { LiveUpdateHub } = require('./live/LiveUpdateHub');
 const SystemController = require('./controllers/SystemController');
 const AuthController = require('./controllers/AuthController');
@@ -48,6 +50,7 @@ const LiveController = require('./controllers/LiveController');
 const SponsorshipController = require('./controllers/SponsorshipController');
 const AccommodationController = require('./controllers/AccommodationController');
 const ReportController = require('./controllers/ReportController');
+const DashboardController = require('./controllers/DashboardController');
 const createFileStore = require('./storage/createFileStore');
 const { authenticate, optionalAuthenticate } = require('./middleware/auth');
 
@@ -66,6 +69,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     sponsorshipRepository: new SponsorshipRepository(db),
     accommodationRepository: new AccommodationRepository(db),
     reportRepository: new ReportRepository(db),
+    dashboardRepository: new DashboardRepository(db),
   };
 
   const helpers = {
@@ -94,6 +98,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     sponsorshipService: new SponsorshipService(deps),
     accommodationService,
     reportService: new ReportService(deps),
+    dashboardService: new DashboardService(deps),
     notificationService,
   };
   services.liveService = new LiveService({ ...deps, authService: services.authService, chatService: services.chatService });
@@ -112,6 +117,7 @@ function buildContainer({ db = pool, fileStore = createFileStore(config.receiptS
     sponsorshipController: new SponsorshipController(services),
     accommodationController: new AccommodationController(services),
     reportController: new ReportController(services),
+    dashboardController: new DashboardController(services),
   };
 
   const middleware = {

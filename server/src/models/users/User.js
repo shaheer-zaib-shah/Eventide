@@ -44,7 +44,7 @@ class User {
     throw new Error(`${this.constructor.name} must implement permissions()`);
   }
 
-  /** @returns {{ title: string, menu: {label: string, path: string}[] }} */
+  /** @returns {{ title: string, menu: {label: string, path: string}[], widgets: string[] }} widgets: what DashboardService builds for this role */
   getDashboard() {
     throw new Error(`${this.constructor.name} must implement getDashboard()`);
   }
