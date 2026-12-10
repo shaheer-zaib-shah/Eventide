@@ -283,12 +283,25 @@ export function ManageEventPage() {
             </button>
           )}
           {next && (
-            <button type="button" className="btn btn-primary" onClick={() => changeStatus(next.status, `Event is now ${next.status}.`)}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={editing}
+              aria-describedby={editing ? 'unsaved-note' : undefined}
+              onClick={() => changeStatus(next.status, `Event is now ${next.status}.`)}
+            >
               {next.label}
             </button>
           )}
         </div>
       </div>
+
+      {/* The status change uses the saved event, so open edits would be ignored. */}
+      {editing && next && (
+        <p id="unsaved-note" className="alert alert-warn" role="note">
+          Save or cancel your edits below before you {next.label.toLowerCase()} this event: it uses the saved details, not what is in the form.
+        </p>
+      )}
 
       {confirmCancel && (
         <div className="confirm" role="alertdialog" aria-labelledby="cancel-q">
