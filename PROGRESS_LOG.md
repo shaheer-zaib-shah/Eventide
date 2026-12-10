@@ -645,3 +645,11 @@ Your decisions from the chat, built:
 - Retest on main: client lint clean, 161/161; server lint clean, full run on a freshly reset test branch 501/501.
 - Fahad's dashboard (`HomePage.jsx`) is the base: his layout, stat tiles, event rows, open-event cards, quick actions and chats panel are kept; its figures now come from `GET /api/dashboard` instead of being counted in the browser, and some of his content changed: participant "Coming up" tile → "Room" and "Unread chat" (wireframe S2), "Your upcoming events" list → upcoming rounds table; organizer "Open for entries", "Happening now" and "Drafts" tiles folded into "Your events" (plus confirmed entries, payments to verify, income); judge, sponsor and Admin boards got more figures; his three dashboard tests were replaced by six against the new API.
 - Dev database not touched (no schema change).
+
+## 2026-12-10 — Fix: Tickets kept asking to pay after paying (branch `fix/ticket-pay-button`, bug B-07)
+
+- **Reported (user):** after registering and paying, the Tickets tab still showed "Pay now" until the organizer verified; the pay page and Payments page were right.
+- **Cause:** My registrations decided from the registration status alone (`pending_payment` until verification). The Module 10 dashboard had the same rule.
+- **Fix:** `GET /api/registrations/mine` adds `paymentUnderReview` to each registration. The ticket then shows "Payment sent", says the place is kept (FR-REG-06 already stops a hold from expiring while a payment is under review), and links to the payment. The participant dashboard counts such places as "being checked", not "waiting for payment", and the upcoming rounds table says "Payment sent".
+- **Docs:** bug B-07 in `docs/BUG_LOG.md`; rows TF-01, TF-02 in `docs/TEST_TABLE.md`. Rows B-05 and B-06 appeared twice in the bug log (same text); the duplicates were removed.
+- **Tests run (fix scope only, per the user):** server lint clean; `paymentRoutes`, `registrationRoutes`, `dashboardRoutes` and all service tests 130/130; client lint clean, 162/162. The full server suite was not rerun for this fix.

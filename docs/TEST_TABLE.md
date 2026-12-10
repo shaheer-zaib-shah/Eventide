@@ -312,3 +312,10 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T10-06 | Module 10 | Admin dashboard | Accounts, accounts per role and live events equal the database | as expected | Pass | `routes/dashboardRoutes.test.js` |
 | T10-07 | Module 10 | A judge's dashboard is built | No participant, organizer or admin query runs; unread chat is summed over chats | as expected | Pass | `DashboardService.test.js` |
 | T10-08 | UI | Dashboards of all five roles; the API failing | Stat tiles, tables, bar charts with values, attention list, notifications; an error message with the rest of the page kept | as expected | Pass | `HomePage.test.jsx`, `BarList.test.jsx` |
+
+## Fix 2026-12-10 — Tickets after paying (bug B-07)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| TF-01 | FR-REG-06, FR-PAY-01 | Register for a paid event, send the payment, then the organizer verifies | Before paying: `paymentUnderReview` false; after: true, dashboard 0 to pay and 1 being checked; after verifying: confirmed | as expected | Pass | `routes/paymentRoutes.test.js` |
+| TF-02 | UI | Ticket with a payment under review; ticket not paid | "Payment sent", place kept, "See payment" link, no "Pay now" or countdown; the unpaid one still offers "Pay now" | as expected | Pass | `MyRegistrationsPage.test.jsx`, `HomePage.test.jsx` |
