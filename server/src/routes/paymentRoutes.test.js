@@ -304,5 +304,19 @@ describe('payment lists (FR-PAY-06)', () => {
     expect((await request(app).get(`/api/payments/${p1.body.payment.id}`).set(auth(theirs.payer.token))).status).toBe(404);
     expect((await request(app).get('/api/payments?status=paid').set(auth(admin.token))).status).toBe(400);
   });
-});
 
+  test('after paying, the ticket and the dashboard show the payment as under review, not as still to pay', async () => {
+    const { payer, registration } = await pendingRegistration();
+    const mine = async () => (await request(app).get('/api/registrations/mine').set(auth(payer.token))).body.registrations.find((r) => r.id === registration.id);
+    expect(await mine()).toMatchObject({ status: 'pending_payment', paymentUnderReview: false });
+
+    const sent = await pay(payer, { registrationId: registration.id, method: 'jazzcash', transactionRef: ref() });
+    expect(sent.status).toBe(201);
+    expect(await mine()).toMatchObject({ status: 'pending_payment', paymentUnderReview: true });
+    const dash = (await request(app).get('/api/dashboard').set(auth(payer.token))).body.dashboard.widgets.participantSummary;
+    expect(dash).toMatchObject({ pendingPayment: 0, paymentsUnderReview: 1, nextHoldEndsAt: null });
+
+    expect((await verify(organizer, sent.body.payment.id)).status).toBe(200);
+    expect(await mine()).toMatchObject({ status: 'confirmed', paymentUnderReview: false });
+  });
+});

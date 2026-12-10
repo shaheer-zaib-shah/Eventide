@@ -74,10 +74,10 @@ describe('role dashboards', () => {
     const quiz = event(3, 'Tech Quiz', { category: 'general' });
     loggedInAs(USERS.participant, {
       'GET /dashboard': dash('participant', {
-        participantSummary: { confirmed: 2, pendingPayment: 1, nextHoldEndsAt: soon(1), stay: { id: 5, status: 'allocated', roomType: 'double', checkIn: '2026-12-19', checkOut: '2026-12-22', roomName: 'A-201' }, unreadChat: { messages: 3, chats: 1 } },
+        participantSummary: { confirmed: 2, pendingPayment: 1, paymentsUnderReview: 0, nextHoldEndsAt: soon(1), stay: { id: 5, status: 'allocated', roomType: 'double', checkIn: '2026-12-19', checkOut: '2026-12-22', roomName: 'A-201' }, unreadChat: { messages: 3, chats: 1 } },
         upcomingRounds: [
           { registrationId: 31, status: 'confirmed', event: { id: 1, title: 'NASCON Hackathon', category: 'tech' }, teamName: 'Null Pointers', round: { id: 7, name: 'Round 1', venue: 'Auditorium A', startsAt: soon(3), endsAt: soon(3, 12) } },
-          { registrationId: 32, status: 'pending_payment', event: { id: 2, title: 'Speed Programming', category: 'tech' }, teamName: null, round: { id: 8, name: 'Prelims', venue: 'Lab 01', startsAt: soon(4), endsAt: soon(4, 12) } },
+          { registrationId: 32, status: 'pending_payment', paymentUnderReview: true, event: { id: 2, title: 'Speed Programming', category: 'tech' }, teamName: null, round: { id: 8, name: 'Prelims', venue: 'Lab 01', startsAt: soon(4), endsAt: soon(4, 12) } },
         ],
         myResults: [{ event: { id: 9, title: 'Old Quiz' }, round: { id: 4, name: 'Final' }, score: 8.4, rank: 2, ranked: 12 }],
         notifications: { unread: 1, latest: [{ id: 1, kind: 'payment_verified', title: 'Payment verified', body: '', link: '/payments', createdAt: soon(-1), read: false }] },
@@ -96,6 +96,7 @@ describe('role dashboards', () => {
     expect(within(upcoming).getByRole('link', { name: 'NASCON Hackathon' })).toHaveAttribute('href', '/events/1');
     expect(within(upcoming).getByRole('link', { name: 'Speed Programming' })).toHaveAttribute('href', '/payments/registrations/32');
     expect(within(upcoming).getByText('Auditorium A')).toBeInTheDocument();
+    expect(within(upcoming).getByText('Payment sent')).toBeInTheDocument(); // paid, waiting for the organizer
 
     expect(within(screen.getByRole('figure', { name: 'Your scores' })).getByText('8.4 · 2 of 12')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Payment verified' })).toHaveAttribute('href', '/payments');

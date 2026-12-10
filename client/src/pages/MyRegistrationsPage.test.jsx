@@ -116,5 +116,23 @@ describe('my registrations (FR-REG-07, FR-REG-08)', () => {
     expect(screen.getByRole('article', { name: 'Quiz Bowl' })).toHaveTextContent('Expired');
     expect(screen.getByRole('article', { name: 'Startup Pitch' })).toHaveTextContent('Cancelled');
   });
-});
 
+  test('after paying, the ticket says the payment is being checked instead of offering Pay now again', async () => {
+    loggedInAs(ALI, {
+      'GET /registrations/mine': () => [200, { registrations: [soloReg({ paymentUnderReview: true }), teamReg({ paymentUnderReview: false })] }],
+    });
+    renderAt('/participant/registrations');
+
+    const paid = await screen.findByRole('article', { name: 'Startup Pitch' });
+    expect(within(paid).getByText('Payment sent')).toBeInTheDocument();
+    expect(within(paid).getByText(/The organizer is checking it; your place is kept/)).toBeInTheDocument();
+    expect(within(paid).queryByRole('link', { name: 'Pay now for Startup Pitch' })).not.toBeInTheDocument();
+    expect(within(paid).queryByText(/left to pay/)).not.toBeInTheDocument();
+    expect(within(paid).getByRole('link', { name: 'See the payment for Startup Pitch' })).toHaveAttribute('href', '/payments/registrations/302');
+
+    // Not paid yet: still asks for payment.
+    const unpaid = screen.getByRole('article', { name: 'Hackathon Sprint' });
+    expect(within(unpaid).getByRole('link', { name: 'Pay now for Hackathon Sprint' })).toBeInTheDocument();
+    expect(within(unpaid).getByText(/left to pay/)).toBeInTheDocument();
+  });
+});
