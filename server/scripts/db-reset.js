@@ -3,6 +3,8 @@
 //
 //   npm run db:reset            -> server/.env       (Neon branch "dev")
 //   npm run db:reset:test       -> server/.env.test  (Neon branch "test")
+//   add --combined to build from the single scripts database/schema.sql and
+//   database/seed.sql (Module 11) instead of the module files.
 //
 // Uses the direct (non-pooled) connection, as Neon recommends for schema changes.
 // Refuses to run unless ALLOW_DB_RESET=true is set in that env file, so it can
@@ -27,6 +29,12 @@ function sqlFilesIn(folder) {
     .map((name) => ({ name: `${folder}/${name}`, sql: fs.readFileSync(path.join(dir, name), 'utf8') }));
 }
 
+function combinedFile(name) {
+  const file = path.join(DATABASE_DIR, name);
+  if (!fs.existsSync(file)) throw new Error(`database/${name} is missing: run npm run db:build-schema`);
+  return { name: `database/${name}`, sql: fs.readFileSync(file, 'utf8') };
+}
+
 // The Admin account is "seeded at installation" (SRS 2.3). Its password comes
 // from the env file, never from a SQL file, so no password is stored in Git.
 async function seedAdmin(client, log) {
@@ -44,7 +52,7 @@ async function seedAdmin(client, log) {
   log(`  seeded admin ${SEED_ADMIN_EMAIL}`);
 }
 
-async function resetDatabase({ log = console.log } = {}) {
+async function resetDatabase({ log = console.log, combined = false } = {}) {
   if (!config.allowDbReset) {
     throw new Error('Refusing to reset: set ALLOW_DB_RESET=true in the env file of a dev or test database.');
   }
@@ -52,7 +60,7 @@ async function resetDatabase({ log = console.log } = {}) {
     throw new Error('DATABASE_URL_UNPOOLED is not set (schema changes need the direct connection).');
   }
 
-  const files = [...sqlFilesIn('schema'), ...sqlFilesIn('seed')];
+  const files = combined ? ['schema.sql', 'seed.sql'].map(combinedFile) : [...sqlFilesIn('schema'), ...sqlFilesIn('seed')];
   const client = new Client({ connectionString: config.databaseUrlUnpooled });
   await client.connect();
   try {
@@ -83,7 +91,7 @@ module.exports = { resetDatabase };
 
 if (require.main === module) {
   console.log(`Resetting the ${config.nodeEnv} database...`);
-  resetDatabase()
+  resetDatabase({ combined: process.argv.includes('--combined') })
     .then((applied) => console.log(`Done: ${applied.length} file(s) applied.`))
     .catch((err) => {
       console.error(`Database reset failed: ${err.message}`);
