@@ -37,6 +37,18 @@ class RegistrationRepository extends BaseRepository {
     return this.#withMembers(rows, client);
   }
 
+  // Which of these registrations have a payment waiting for the organizer
+  // (FR-REG-06: such a place is kept until the payment is reviewed).
+  async withPaymentUnderReview(registrationIds, client = null) {
+    if (registrationIds.length === 0) return new Set();
+    const rows = await this.query(
+      `SELECT DISTINCT registration_id FROM payments WHERE status = 'pending' AND registration_id = ANY($1::int[])`,
+      [registrationIds],
+      client
+    );
+    return new Set(rows.map((r) => r.registration_id));
+  }
+
   // FR-REG-08: an event's registrations for its organizer; status = null for all.
   async listForEvent(eventId, { status = null } = {}, client = null) {
     const rows = await this.query(

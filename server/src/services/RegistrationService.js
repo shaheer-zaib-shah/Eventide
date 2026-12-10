@@ -105,8 +105,12 @@ class RegistrationService {
     return { registration: await this.#registrations.findById(registrationId), refundDue: wasConfirmed && registration.event.fee > 0 };
   }
 
+  // FR-REG-07: the participant's own registrations, each marked when a payment
+  // for it is waiting for review, so pages offer "Pay now" only when nothing was sent.
   async listMine(user) {
-    return this.#registrations.listForUser(user.getId());
+    const registrations = await this.#registrations.listForUser(user.getId());
+    const underReview = await this.#registrations.withPaymentUnderReview(registrations.map((r) => r.id));
+    return registrations.map((registration) => ({ registration, paymentUnderReview: underReview.has(registration.id) }));
   }
 
   // FR-REG-08: the organizer of the event, or the Admin.

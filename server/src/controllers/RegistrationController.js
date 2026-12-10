@@ -14,7 +14,7 @@ class RegistrationController {
   // GET /api/registrations/mine (Participant) — FR-REG-08
   mine = async (req, res) => {
     const registrations = await this.#registrationService.listMine(req.user);
-    res.json({ registrations: registrations.map((r) => r.toJSON()) });
+    res.json({ registrations: registrations.map(({ registration, paymentUnderReview }) => ({ ...registration.toJSON(), paymentUnderReview })) });
   };
 
   // DELETE /api/registrations/:id (Participant: own entry or team leader) — FR-REG-07

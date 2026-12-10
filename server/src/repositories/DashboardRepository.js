@@ -6,6 +6,8 @@ const BaseRepository = require('./BaseRepository');
 
 const TZ = 'Asia/Karachi';
 const TODAY = `(now() AT TIME ZONE '${TZ}')::date`;
+// The registration r has a payment waiting for the organizer's review.
+const UNDER_REVIEW = `EXISTS (SELECT 1 FROM payments p WHERE p.registration_id = r.registration_id AND p.status = 'pending')`;
 const num = (v) => (v === null || v === undefined ? 0 : Number(v));
 
 class DashboardRepository extends BaseRepository {
@@ -13,10 +15,12 @@ class DashboardRepository extends BaseRepository {
 
   /** Places held, payments due, and the current hostel stay. */
   async participantSummary(userId, client = null) {
+    // A place whose payment is under review is not "waiting for payment": it waits for the organizer.
     const [places] = await this.query(
       `SELECT count(*) FILTER (WHERE r.status = 'confirmed')::int AS confirmed,
-              count(*) FILTER (WHERE r.status = 'pending_payment')::int AS pending_payment,
-              min(r.hold_expires_at) FILTER (WHERE r.status = 'pending_payment') AS next_hold_ends_at
+              count(*) FILTER (WHERE r.status = 'pending_payment' AND NOT ${UNDER_REVIEW})::int AS pending_payment,
+              count(*) FILTER (WHERE r.status = 'pending_payment' AND ${UNDER_REVIEW})::int AS under_review,
+              min(r.hold_expires_at) FILTER (WHERE r.status = 'pending_payment' AND NOT ${UNDER_REVIEW}) AS next_hold_ends_at
          FROM registration_members m
          JOIN registrations r ON r.registration_id = m.registration_id
          JOIN events e ON e.event_id = r.event_id AND e.status <> 'cancelled'
@@ -38,6 +42,7 @@ class DashboardRepository extends BaseRepository {
     return {
       confirmed: places.confirmed,
       pendingPayment: places.pending_payment,
+      paymentsUnderReview: places.under_review,
       nextHoldEndsAt: places.next_hold_ends_at,
       stay: stay
         ? { id: stay.request_id, status: stay.status, roomType: stay.room_type, checkIn: stay.check_in, checkOut: stay.check_out, roomName: stay.room_name }
@@ -48,7 +53,7 @@ class DashboardRepository extends BaseRepository {
   /** Rounds still to come in events the participant holds a place in (S2). */
   async upcomingRounds(userId, client = null) {
     const rows = await this.query(
-      `SELECT r.registration_id, r.status::text AS status, e.event_id, e.title, e.category::text AS category, t.name AS team_name,
+      `SELECT r.registration_id, r.status::text AS status, ${UNDER_REVIEW} AS payment_under_review, e.event_id, e.title, e.category::text AS category, t.name AS team_name,
               er.round_id, er.name AS round_name, v.name AS venue, er.starts_at, er.ends_at
          FROM registration_members m
          JOIN registrations r ON r.registration_id = m.registration_id AND r.status IN ('confirmed', 'pending_payment')
@@ -65,6 +70,7 @@ class DashboardRepository extends BaseRepository {
     return rows.map((r) => ({
       registrationId: r.registration_id,
       status: r.status,
+      paymentUnderReview: r.payment_under_review,
       event: { id: r.event_id, title: r.title, category: r.category },
       teamName: r.team_name,
       round: { id: r.round_id, name: r.round_name, venue: r.venue, startsAt: r.starts_at, endsAt: r.ends_at },
