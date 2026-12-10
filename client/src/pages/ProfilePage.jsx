@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usersApi } from '../api/usersApi';
-import { ErrorAlert, SavedNote, TextField } from '../components/ui';
+import { Avatar, ErrorAlert, SavedNote, TextField, formatDate } from '../components/ui';
+
+const ROLE_LABEL = { admin: 'Admin', organizer: 'Organizer', participant: 'Participant', judge: 'Judge', sponsor: 'Sponsor' };
 
 const ROLE_FIELDS = {
   participant: ['fullName', 'university', 'phone'],
@@ -158,6 +160,19 @@ export function ProfilePage() {
           <p className="page-sub">Keep your contact details current so organizers can reach you.</p>
         </div>
       </div>
+
+      <section className="profile-hero glass" aria-label="Account">
+        <Avatar name={user.fullName} size={72} />
+        <div>
+          <p className="profile-name">{user.fullName}</p>
+          <p className="profile-meta">
+            <span className="user-role" aria-hidden="true">
+              {ROLE_LABEL[user.role] ?? user.role}
+            </span>
+            {user.createdAt && <span>Member since {formatDate(user.createdAt)}</span>}
+          </p>
+        </div>
+      </section>
 
       <section className="card" aria-labelledby="details-h">
         <h2 id="details-h">Your details</h2>
