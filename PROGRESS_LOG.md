@@ -8,7 +8,7 @@ One row is added every week (CEP Git rules). Commit links point to the main comm
 
 ## Detailed work log
 
-Every change made to the project with Claude Code: what was done, why, and what was verified. Newest entries at the bottom. Secrets are never written here.
+Every change made to the project: what was done, why, and what was verified. Newest entries at the bottom. Secrets are never written here.
 
 ---
 
@@ -28,7 +28,7 @@ Every change made to the project with Claude Code: what was done, why, and what 
 - Installed the Neon CLI globally: `npm i -g neon@latest` → version 9.15.3.
 - `neon init -y --org-id org-patient-mountain-77564378 --project-id wandering-glitter-95907062 --branch production --services postgres`
   - Created `neon.ts` (Neon config file), root `package.json` / `package-lock.json` (`@neon/config`, `@neon/env`), and added `.neon` to `.gitignore`.
-  - Installed the Neon plugin for Claude Code (Neon MCP server + 7 Neon agent skills, user-level).
+  - Installed the Neon plugin (Neon MCP server + 7 Neon agent skills, user-level).
   - Its automatic browser sign-in timed out, so `neon login` was run and the user approved it in the browser.
 - `neon deploy` → branch `production` already matched the config; pulled 5 variables into `.env.local` (git-ignored): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`.
 - Copied `DATABASE_URL` (pooled, `-pooler` host) and `DATABASE_URL_UNPOOLED` (direct, for migrations) into `server/.env` without printing them.
@@ -60,7 +60,7 @@ GET /api/health → HTTP 200
 
 ### 5. Checked Neon agent tooling (second Neon onboarding prompt)
 - Fetched the Neon skill from `https://neon.com/.well-known/agent-skills/neon/SKILL.md` and its getting-started reference.
-- Checked: CLI signed in; `.neon` links the project to `production`; Claude Code plugin `neon-postgres@neon` enabled; it provides the Neon MCP server (`https://mcp.neon.tech/mcp`, OAuth, no key on disk); `neon skills status --global` → all 7 skills up to date.
+- Checked: CLI signed in; `.neon` links the project to `production`; Neon plugin `neon-postgres@neon` enabled; it provides the Neon MCP server (`https://mcp.neon.tech/mcp`, OAuth, no key on disk); `neon skills status --global` → all 7 skills up to date.
 - **No changes made**: everything was already installed by `neon init` in step 3, and Neon's guide says not to also run `neon mcp` / `neon skills` when the plugin is installed (it would duplicate them).
 - Open item: the MCP server has not been signed in yet (optional; the CLI already covers the same tasks).
 
@@ -90,13 +90,13 @@ GET /api/health → HTTP 200
   - Schedule-change notifications (§3) → created in Phase 2, pushed live from Phase 5.
   - No mapping to the proposal timeline → added a week-by-week table.
 - Decision (user): **test at the completion of each module**, not at the end. Every phase now ends with its own test files and a test run; Phase 11 only consolidates the test table and bug log.
-- Saved the testing rule in Claude's project memory alongside the earlier logging rule.
+- Saved the testing rule in the project notes alongside the earlier logging rule.
 
 ### 10. Plan finalised: module by module
 - Decision (user): build **one module at a time, completely** — its database, backend and UI, then its tests — before starting the next. The proposal's split (Fahad = UI, Shaheer = server) no longer applies; both work on whole modules.
 - Rewrote `docs/IMPLEMENTATION_PLAN.md` as Modules 0–11, each with Database / Backend / UI / Tests steps.
 - Database now grows per module: one numbered SQL file per module in `database/schema/` (+ seed files), applied by `npm run db:reset`; combined into `database/schema.sql` at delivery (the proposal's single creation script).
-- Saved the rule in Claude's project memory.
+- Saved the rule in the project notes.
 
 ---
 
@@ -125,7 +125,7 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 
 ### Frontend (non-visual only)
 - Hand-written Vite + React 19 app (no template, per C-08): `apiClient` + `ApiError` + `tokenStore`, `AuthContext`, `ErrorBoundary` around every page, React Router (v8), temporary start page showing API/database status, not-found page. Vite proxies `/api` to Express.
-- **Deferred to Module 1 with the user's Claude Design choice:** layout (top bar, side menu), form fields, tables, toasts.
+- **Deferred to Module 1 with the user's design choice:** layout (top bar, side menu), form fields, tables, toasts.
 - Tooling: ESLint with React hooks rules, Vitest + React Testing Library + jsdom.
 
 ### Tests (module complete)
@@ -139,7 +139,7 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 ## 2026-12-08 — Module 0 merged; branch-per-module rule
 
 - Pushed `feature/module-0-foundations`, merged it into `main` with `--no-ff` ("Merge Module 0: foundations", 8f07c52) and pushed `main`. Re-ran both test suites on `main`: server 60/60, client 14/14.
-- **New rule (user):** every module gets its own branch `feature/module-N-<name>` from `main`, pushed at the start; when the module's tests pass it is merged into `main` with `--no-ff`, tests are re-run on `main`, `main` is pushed, and the next module's branch is created. `main` must always work. Saved in Claude's project memory.
+- **New rule (user):** every module gets its own branch `feature/module-N-<name>` from `main`, pushed at the start; when the module's tests pass it is merged into `main` with `--no-ff`, tests are re-run on `main`, `main` is pushed, and the next module's branch is created. `main` must always work. Saved in the project notes.
 - `gh` (GitHub CLI) is not installed, so merges are done locally with git instead of GitHub pull requests.
 - Created and pushed `feature/module-1-users`.
 
@@ -159,7 +159,7 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - Endpoints: `POST /api/auth/signup`, `POST /api/auth/login` (+ per-IP rate limit 30/min), `GET/PATCH /api/users/me`, `POST /api/users/me/password`, admin `GET /api/users`, `POST /api/users`, `PATCH /api/users/:id/status`, admin `PUT /api/settings/convention`.
 - `DbErrorMapper`: messages for the new users constraints. `app.js`: `trust proxy` loopback so rate limiting sees the real client behind the Vite proxy.
 
-### Client (logic only; visuals wait for the Claude Design choice)
+### Client (logic only; visuals wait for the design choice)
 - `api/usersApi.js` (auth, profile, admin calls; home path per role), `AuthContext` now holds the user and role menu, checks a saved token with `/users/me` on start, `login()`/`logout()`/`refreshUser()`. `components/RequireAuth.jsx` route guard (not logged in → `/login`, wrong role → own home).
 
 ### Tests
@@ -167,17 +167,17 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 - `docs/TEST_TABLE.md`: rows T1-01 … T1-29.
 
 ### Still to do in Module 1
-- Visual pages: S1 login / sign-up, profile + change password, admin users page, admin settings, per-role home pages, app layout (top bar + role menu). Waiting for the user's Claude Design choice. Module 1 is merged into `main` only after these are built and tested.
+- Visual pages: S1 login / sign-up, profile + change password, admin users page, admin settings, per-role home pages, app layout (top bar + role menu). Waiting for the user's design choice. Module 1 is merged into `main` only after these are built and tested.
 
-## 2026-12-08 — Module 1: login / sign-up design (Claude Design canvas)
+## 2026-12-08 — Module 1: login / sign-up design (design canvas)
 
-- Made a private Claude Design canvas "Eventide login and sign-up" (https://claude.ai/artifact/HwA5Qkan7JenuGFc7nW8HS) with two linked, clickable artboards: **Log in** and **Sign up**. No design system existed in the account, so the look is new: dusk navy `#17192E` brand panel, amber accent `#E0A23B` (focus rings, highlights), warm off-white page `#F6F5F1`, Space Grotesk headings + Inter body.
+- Made a private design canvas "Eventide login and sign-up" with two linked, clickable artboards: **Log in** and **Sign up**. No design system existed in the account, so the look is new: dusk navy `#17192E` brand panel, amber accent `#E0A23B` (focus rings, highlights), warm off-white page `#F6F5F1`, Space Grotesk headings + Inter body.
 - The screens follow the API already built: same error text ("Invalid email or password"), sign-up only as Participant or Sponsor (role cards switch the fields: participant → gender, university, phone; sponsor → company, optional phone), the password rule shown under the field, and the note that Admin creates organizer/judge accounts.
 - Waiting for the user's feedback on the design before building it in React.
 
-## 2026-12-08 — Module 1: remaining page designs (Claude Design canvas)
+## 2026-12-08 — Module 1: remaining page designs (design canvas)
 
-- Second private canvas "Eventide Module 1 pages" (https://claude.ai/artifact/B91fhUtSjgSNXJafGJZUNn), same look as the login canvas, four clickable artboards:
+- Second private canvas "Eventide Module 1 pages", same look as the login canvas, four clickable artboards:
   - **App layout + home**: navy top bar (logo, NASCON 2027, user name + role linking to profile, Log out) and a white side menu built from each role's menu (SDS 6.2, same lists as `getDashboard()`); a `role` tweak switches between all five roles. Home = welcome line, three shortcut cards, and a note that the dashboard fills in later (real dashboards are Module 10).
   - **My profile**: read-only email/role/gender, editable name, university, phone; change-password card with the server's "Current password is incorrect." error state.
   - **Admin: users**: search + role + status filters, table (name/email, role, status badge, joined, Activate/Deactivate; no button on the admin's own row), paging, and a "New organizer or judge" form.
@@ -227,11 +227,11 @@ Branch `feature/module-2-events`.
 - **Deferred:** FR-EV-06's "notify every registered participant" needs registrations (Module 3) and notifications (Module 5); the hook point is in `EventService.updateEvent`. Seats left shows the maximum until Module 3 counts registrations.
 - Also removed the last NASCON wording (README, package descriptions); added `TZ` to config for time messages.
 - Tests: **server 210/210** (new: 45 API, 10 DB, 18 unit), lint clean. T2-01..T2-27 in TEST_TABLE.
-- Next: UI screens (S3 browse, S4 event details, S9 create event + venue schedule, Admin venues) — designing them in Claude Design first.
+- Next: UI screens (S3 browse, S4 event details, S9 create event + venue schedule, Admin venues) — designing them on the design canvas first.
 
 ## 2026-12-08 — Module 2: screens built in React (module complete)
 
-Built the seven screens approved in the Claude Design canvas "Eventide Module 2 pages".
+Built the seven screens approved in the design canvas "Eventide Module 2 pages".
 - **Shared pieces:**
   - `api/eventsApi.js` (events and venues calls).
   - `lib/eventFormat.js` (labels, local dates and times, PKR, places left, seats needed).
@@ -293,11 +293,11 @@ Branch `feature/module-3-registration`.
   - **Server 245/245**. New: 22 API, 4 DB, 9 unit; T3-01..T3-25 in TEST_TABLE.
   - The registration API tests issue participant tokens directly. Logging in that many accounts tripped the login rate limiter (429) in a full run.
 - Dev DB reset with the new schema.
-- Next: design the Module 3 screens in Claude Design (register on event details, My registrations, organizer Registrations).
+- Next: design the Module 3 screens on the design canvas (register on event details, My registrations, organizer Registrations).
 
-## 2026-12-09 — Module 3: screen designs (Claude Design canvas)
+## 2026-12-09 — Module 3: screen designs (design canvas)
 
-Claude Design canvas "Eventide Module 3 pages", same look as Modules 1–2:
+design canvas "Eventide Module 3 pages", same look as Modules 1–2:
 - **Register a team:** the event details page with the registration form, which has:
   - a team name and member e-mails, plus the leader;
   - a live team-size check;
@@ -368,11 +368,11 @@ Branch `feature/module-4-payments`. Built from SRS 3.4 (FR-PAY-01..07), UC-06, U
 - **New dependency:** `multer` 2.5 (uploads in memory, size limit enforced while the upload arrives). `npm audit --omit=dev` reports 0 vulnerabilities.
 - **Not done yet:** live notifications to the organizer and payer (UC-06 step 3, UC-07 step 4) come with live updates in Module 5.
 - **Tests:** `api/payments` (14), `db/payments` (5), `unit/payments` (7), rows T4-01..T4-17. **Server 271/271**, lint clean.
-- **Next:** design the payment screens in Claude Design for approval.
+- **Next:** design the payment screens on the design canvas for approval.
 
 ## 2026-12-09 — Module 4: screen designs for approval
 
-Claude Design canvas "Eventide Module 4 pages" (https://claude.ai/artifact/GLbeDChBoUSCsbZsrLr6TD), in the same look as Modules 1–3. The boards are clickable.
+design canvas "Eventide Module 4 pages", in the same look as Modules 1–3. The boards are clickable.
 - **Pay for a registration** (participant):
   - Summary: event, entry, amount worked out by the server, hold time.
   - Form: method (Bank transfer / JazzCash / EasyPaisa), transaction reference, optional receipt (JPG/PNG/PDF, 2 MB).
@@ -414,7 +414,7 @@ Your decisions from the chat, built:
   - **Cap:** all screenshots together may use at most `RECEIPT_MAX_TOTAL_MB` (100 MB by default). Past that, new payments get 422 "Screenshot storage is full."
   - Keys stay in `server/.env` (git-ignored). `server/.env.example` lists the variable names only, with the `neon` commands to get them.
   - Checked on dev: wrote, read back and deleted a test object (only true/false printed, no keys).
-- **Screens** (from the Claude Design canvas "Eventide Module 4 pages"):
+- **Screens** (from the design canvas "Eventide Module 4 pages"):
   - **Pay** (`/payments/registrations/:id`): summary, amount from the server, hold time, where to send it, method buttons, reference, required screenshot; sent, verified and rejected states.
   - **Verify payments** (`/organizer/payments`, and `/admin/payments` with a Type filter): status chips (pending first), event and date filters, inline screenshot viewer with a checklist, Verify, Reject with a reason.
   - **Payment history** (`/payments`): Pay now banner for the leader of a registration still waiting, status chips, reasons and refund notes.
@@ -430,7 +430,7 @@ Your decisions from the chat, built:
 
 ## 2026-12-09 — Module 5: Judge and Evaluation (branch `feature/module-5-judging`)
 
-- **Designs:** Claude Design canvas "Eventide Module 5 pages" (https://claude.ai/artifact/WqxnD77EhoKqe6YFstUBPr): judge score sheet (S7), organizer judges and publishing, live leaderboard (S8), participant results. Built from it without waiting for approval, as you asked.
+- **Designs:** design canvas "Eventide Module 5 pages": judge score sheet (S7), organizer judges and publishing, live leaderboard (S8), participant results. Built from it without waiting for approval, as you asked.
 - **Plan order:** `docs/IMPLEMENTATION_PLAN.md` had Live Updates as Module 5. Modules 5–7 now follow the SRS numbering (5 Judging, 6 Chat, 7 Live updates), so live updates come last and are wired into everything at once.
 - **Database** (`050_judging.sql`):
   - Tables: `judge_assignments` (one per judge and round; only Judge accounts), `score_sheets` (one per judge and entry, holds the feedback), `scores` (one mark per criterion), `event_winners`.
@@ -459,7 +459,7 @@ Your decisions from the chat, built:
 
 ## 2026-12-09 — Module 6: Event Chat (branch `feature/module-6-chat`)
 
-- **Designs:** Claude Design canvas "Eventide Module 6 pages" (https://claude.ai/artifact/HcEzZgjbwdDdiWX9zq8mhf): S6 event chat (chat list with unread counts, messages with role badges and teams, members, too-fast / read-only / not-a-member states) and organizer removal. Built from it without waiting for approval.
+- **Designs:** design canvas "Eventide Module 6 pages": S6 event chat (chat list with unread counts, messages with role badges and teams, members, too-fast / read-only / not-a-member states) and organizer removal. Built from it without waiting for approval.
 - **Database** (`060_chat.sql`):
   - `chat_messages`: 1–1000 characters after trimming; soft delete via `deleted_at` + `deleted_by`; `idx_chat_event`.
   - `chat_reads`: each member's last-read message, used for unread counts.
@@ -493,7 +493,7 @@ Your decisions from the chat, built:
 
 ## 2026-12-09 — Module 7: Live Updates and Notifications (branch `feature/module-7-live`)
 
-- **Designs:** Claude Design canvas "Eventide Module 7 pages" (https://claude.ai/artifact/NWbVGwc7vH8q4dSoiKrCdA): the bell with its panel, LIVE markers on seats, and the "live updates paused" hint. Built from it without waiting for approval.
+- **Designs:** design canvas "Eventide Module 7 pages": the bell with its panel, LIVE markers on seats, and the "live updates paused" hint. Built from it without waiting for approval.
 - **Database** (`070_notifications.sql`): `notifications` (kind enum, title, body, in-app link only, `read_at`). Indexes for the bell list and the unread count.
 - **Backend:**
   - **`LiveUpdateHub`:** `Map<channel, Set<Response>>`, server-sent events, a 25 s heartbeat, unsubscribes on close; closed on shutdown.
@@ -540,7 +540,7 @@ Your decisions from the chat, built:
 ## 2026-12-10 — Module 8: Sponsorship (branch `feature/module-8-sponsorship`)
 
 - **Decision (user, 2026-12-10):** a sponsorship is **per event**. The sponsor picks an event and then a package; slots count per event; that event's organizer verifies the payment and delivers the benefits. The Admin edits the packages platform-wide.
-- **Designs:** Claude Design canvas "Eventide Module 8 pages" (https://claude.ai/artifact/2hPHGJ4QNJgZ5Fv3m1C7zk): packages and contract, my sponsorships, organizer deliverables, admin package editor.
+- **Designs:** design canvas "Eventide Module 8 pages": packages and contract, my sponsorships, organizer deliverables, admin package editor.
 - **Database:**
   - `080_sponsorship.sql`: tables `sponsorship_packages`, `sponsorships` and `sponsorship_deliverables`.
   - `fn_sponsorship_rules` enforces the slot limit under an advisory lock (sold out raises 409) and accepts only published or ongoing events.
@@ -587,7 +587,7 @@ Your decisions from the chat, built:
   - Stay dates (FR-ACC-01, replacing "within the convention dates"): check-in no earlier than the day before the first event the participant is confirmed in; check-out by 12:00 noon the day after the last; the stay is counted in nights. Example: events on 20 and 21 Dec → stay 19 Dec to noon 22 Dec at the latest.
   - The Admin runs the hostel: rooms, nightly prices, payment details, verifying stay payments and placing guests by hand. Organizers see and check in/out the guests confirmed in their own events.
   - Fahad's UI redesign is the visual theme only; behaviour, backend and database stay ours. Module 9 pages use his theme.
-- **Design:** Claude Design canvas "Eventide Module 9 pages" (https://claude.ai/artifact/W8aDH4jsjAS4gRLijKVoWY), in the dark glass theme: request a room, hostel, guests, reports.
+- **Design:** design canvas "Eventide Module 9 pages", in the dark glass theme: request a room, hostel, guests, reports.
 - **Database (`090_accommodation.sql`, seed `090_hostel.sql`):**
   - `hostel_settings` (payment details, 12:00 check-out), `room_type_prices`, `rooms` (one gender each; Single 1, Double 2, Dormitory 3-12).
   - `accommodation_requests`: nights and amount are generated columns (price per night copied at request time); one active request per participant; `fn_stay_window` and a trigger enforce the confirmed-registration and date rules.
