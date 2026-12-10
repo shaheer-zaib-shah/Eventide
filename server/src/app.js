@@ -19,6 +19,7 @@ const liveRoutes = require('./routes/liveRoutes');
 const sponsorshipRoutes = require('./routes/sponsorshipRoutes');
 const accommodationRoutes = require('./routes/accommodationRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 function createApp({ controllers, middleware }) {
   const app = express();
@@ -42,6 +43,7 @@ function createApp({ controllers, middleware }) {
   app.use('/api', sponsorshipRoutes(controllers, middleware)); // full paths: /sponsorship-packages, /sponsorships, /deliverables
   app.use('/api', accommodationRoutes(controllers, middleware)); // full paths: /accommodation, /rooms, /hostel
   app.use('/api/reports', reportRoutes(controllers, middleware));
+  app.use('/api/dashboard', dashboardRoutes(controllers, middleware));
   app.use('/api/events', eventRoutes(controllers, middleware));
   app.use('/api/registrations', registrationRoutes(controllers, middleware));
   app.use('/api/payments', paymentRoutes(controllers, middleware));

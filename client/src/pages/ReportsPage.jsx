@@ -8,6 +8,7 @@ import { useApi } from '../hooks/useApi';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert, TextField } from '../components/ui';
 import { money } from '../lib/eventFormat';
+import { BarList } from '../components/BarList';
 
 const REPORTS = [
   { type: 'participation', label: 'Participation' },
@@ -54,24 +55,9 @@ function BarChart({ table }) {
   const rows = table.rows.slice(0, MAX_BARS);
   const max = typeof spec.max === 'function' ? spec.max(table.rows) : (spec.max ?? Math.max(...rows.map((r) => Number(r[spec.value])), 1));
   const labelOf = (r) => (typeof spec.label === 'function' ? spec.label(r) : String(r[spec.label]));
-  return (
-    <figure className="bar-chart" aria-label={`${table.title}: ${valueCol.label}`}>
-      {rows.map((r, i) => {
-        const value = Number(r[spec.value]);
-        const text = show(value, valueCol.unit);
-        return (
-          <div className="bar-row" key={`${labelOf(r)}-${i}`} title={`${labelOf(r)}: ${text}`}>
-            <span className="bar-label">{labelOf(r)}</span>
-            <span className="bar-track" aria-hidden="true">
-              <span className="bar-fill" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
-            </span>
-            <strong className="bar-value">{text}</strong>
-          </div>
-        );
-      })}
-      {table.rows.length > MAX_BARS && <figcaption className="cell-sub">The first {MAX_BARS} of {table.rows.length}; the table lists all.</figcaption>}
-    </figure>
-  );
+  const bars = rows.map((r) => ({ label: labelOf(r), value: Number(r[spec.value]), max, text: show(Number(r[spec.value]), valueCol.unit) }));
+  const caption = table.rows.length > MAX_BARS ? `The first ${MAX_BARS} of ${table.rows.length}; the table lists all.` : null;
+  return <BarList label={`${table.title}: ${valueCol.label}`} bars={bars} caption={caption} />;
 }
 
 function ReportTable({ table }) {
