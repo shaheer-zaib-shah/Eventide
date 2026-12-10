@@ -6,6 +6,7 @@ import { useApi } from '../hooks/useApi';
 import { useLiveRefresh } from '../live/useLive';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert, SavedNote } from '../components/ui';
+import { EventArt } from '../components/EventCard';
 import { REGISTRATION_STATUS, formatDay, formatMoment, formatTime, isActiveRegistration, memberNames, money, timeLeft } from '../lib/eventFormat';
 
 const TABS = ['Active', 'Past and cancelled', 'All'];
@@ -38,9 +39,10 @@ function RegistrationCard({ registration: r, userId, onCancelled }) {
   }
 
   return (
-    <article className="event-card" aria-labelledby={`reg-${r.id}`} style={{ gap: 12 }}>
+    <article className="event-card reg-card" aria-labelledby={`reg-${r.id}`}>
       <div className="card-top" style={{ alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <EventArt event={r.event} size="thumb" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
           <h2 id={`reg-${r.id}`} style={{ fontSize: 20 }}>
             {r.event.title}
           </h2>

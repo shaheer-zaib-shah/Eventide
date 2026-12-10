@@ -144,6 +144,26 @@ describe('manage event (FR-EV-05, FR-EV-10)', () => {
     expect(screen.queryByRole('button', { name: 'Cancel event' })).not.toBeInTheDocument();
   });
 
+  // Bug: payment details typed into the open edit form were ignored by Publish,
+  // which checks the saved event, so it failed with "Add payment details".
+  test('publish is blocked while the edit form has unsaved changes', async () => {
+    const calls = loggedInAs(ORGANIZER, {
+      'GET /events/12': () => [200, { event: DRAFT }],
+      'GET /venues': () => [200, { venues: [HALL, LAB] }],
+    });
+    renderAt('/organizer/events/12');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit details' }));
+
+    const publish = screen.getByRole('button', { name: 'Publish' });
+    expect(publish).toBeDisabled();
+    expect(publish).toHaveAccessibleDescription(/Save or cancel your edits below before you publish this event/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
+  });
+
   test('a round that clashes shows the server message', async () => {
     loggedInAs(ORGANIZER, {
       'GET /events/12': () => [200, { event: DRAFT }],
