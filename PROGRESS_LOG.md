@@ -653,3 +653,10 @@ Your decisions from the chat, built:
 - **Fix:** `GET /api/registrations/mine` adds `paymentUnderReview` to each registration. The ticket then shows "Payment sent", says the place is kept (FR-REG-06 already stops a hold from expiring while a payment is under review), and links to the payment. The participant dashboard counts such places as "being checked", not "waiting for payment", and the upcoming rounds table says "Payment sent".
 - **Docs:** bug B-07 in `docs/BUG_LOG.md`; rows TF-01, TF-02 in `docs/TEST_TABLE.md`. Rows B-05 and B-06 appeared twice in the bug log (same text); the duplicates were removed.
 - **Tests run (fix scope only, per the user):** server lint clean; `paymentRoutes`, `registrationRoutes`, `dashboardRoutes` and all service tests 130/130; client lint clean, 162/162. The full server suite was not rerun for this fix.
+
+## 2026-12-10 — Module 11: Delivery (branch `feature/module-11-delivery`)
+
+- **Single database scripts:** `npm run db:build-schema` (`server/scripts/build-schema.js`) joins `database/schema/*.sql` into `database/schema.sql` (1,345 lines) and `database/seed/*.sql` into `database/seed.sql`. The module files stay the source; `build-schema.test.js` fails if the single scripts fall out of date. `db:reset --combined` and `npm run test:combined` build the database from the two single scripts.
+- **Final full run:** test database built from `database/schema.sql` only; server 64 suites, 505/505 passed (1089 s); client 162/162. Rows T11-01 to T11-03 in `docs/TEST_TABLE.md`.
+- **Docs:** `docs/REFACTORING.md` (five refactorings with before/after commits), `docs/API.md` (every endpoint, roles, error codes), README updated (PostgreSQL 18 on Neon, real setup and test commands, API port 5000, links to the new docs).
+- **Still open:** screenshots, NFR checks (360–1920 px, Lighthouse, load test), prototype export, report, SRS/SDS differences, tag `v1.0`, deliverable zip.

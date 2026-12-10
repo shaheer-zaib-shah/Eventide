@@ -319,3 +319,11 @@ Rows are added when each module is completed. "Actual" is the observed result of
 |----|-------------|-------|----------|--------|--------|-----------|
 | TF-01 | FR-REG-06, FR-PAY-01 | Register for a paid event, send the payment, then the organizer verifies | Before paying: `paymentUnderReview` false; after: true, dashboard 0 to pay and 1 being checked; after verifying: confirmed | as expected | Pass | `routes/paymentRoutes.test.js` |
 | TF-02 | UI | Ticket with a payment under review; ticket not paid | "Payment sent", place kept, "See payment" link, no "Pay now" or countdown; the unpaid one still offers "Pay now" | as expected | Pass | `MyRegistrationsPage.test.jsx`, `HomePage.test.jsx` |
+
+## Module 11 — Delivery: final full run (2026-12-10)
+
+| ID | Requirement | Input | Expected | Actual | Result | Test file |
+|----|-------------|-------|----------|--------|--------|-----------|
+| T11-01 | Deliverable: single creation script | `database/schema.sql` and `seed.sql` compared with the module SQL files | Each equals its module files joined in order | as expected | Pass | `server/scripts/build-schema.test.js` |
+| T11-02 | All modules | `npm run test:combined`: test database built only from `database/schema.sql` + `seed.sql`, then every server test | All pass | 64 suites, 505/505 tests, 1089 s | Pass | all server test files |
+| T11-03 | All screens | `npm test` in `client` (client code unchanged since the B-07 fix run) | All pass | 47 files, 162/162 tests | Pass | all client test files |
