@@ -65,7 +65,7 @@ function TrendingBanner({ events }) {
                 <Icon name="users" size={16} /> {placesText(current)}
               </span>
             </p>
-            <Link to={`/events/${current.id}`} className="btn btn-primary" aria-label={`Open ${current.title}`}>
+            <Link to={`/events/${current.id}`} className="btn btn-primary" aria-label={`Register now for ${current.title}`}>
               Register now
               <Icon name="arrowRight" size={17} />
             </Link>
@@ -140,6 +140,8 @@ export function BrowseEventsPage() {
       </div>
 
       {hot.length > 0 && <TrendingBanner events={hot} />}
+      {/* Keeps the banner's space while the first page loads, so the page does not jump. */}
+      {showBanner && !data && !error && <div className="trending-placeholder" aria-hidden="true" />}
 
       <form role="search" className="browse-search" onSubmit={(e) => e.preventDefault()}>
         <div className="field field-search">
@@ -173,7 +175,6 @@ export function BrowseEventsPage() {
                 key={tile.value}
                 type="button"
                 className="tile"
-                aria-label={tile.value ? tile.label.replace('Tech & Coding', 'Tech') : 'All'}
                 aria-pressed={category === tile.value}
                 onClick={() => pick(tile.value)}
                 style={{ '--tile-from': from, '--tile-to': to }}
