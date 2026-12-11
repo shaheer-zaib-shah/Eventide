@@ -8,7 +8,7 @@ export function PublicLayout({ children }) {
   return (
     <div className="public">
       <header className="topbar glass">
-        <Link to="/events" className="brand-link">
+        <Link to="/events" className="brand-link" aria-label="Eventide home">
           <Logo size={36} />
           <span className="wordmark">Eventide</span>
         </Link>
