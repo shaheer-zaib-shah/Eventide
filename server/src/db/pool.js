@@ -5,7 +5,7 @@ const config = require('../config/env');
 
 const pool = new Pool({
   connectionString: config.databaseUrl,
-  max: 10,
+  max: config.dbPoolMax,
   idleTimeoutMillis: 30_000,
   // Neon may need a moment to wake a compute that scaled to zero.
   connectionTimeoutMillis: 10_000,
