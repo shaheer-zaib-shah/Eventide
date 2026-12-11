@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "test": "jest --runInBand",
     "db:reset": "node scripts/db-reset.js",
-    "db:reset:test": "node scripts/db-reset.js --test"
+    "db:reset:test": "node scripts/db-reset.js --test",
+    "db:build-schema": "node scripts/build-schema.js",
+    "test:combined": "jest --runInBand"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",

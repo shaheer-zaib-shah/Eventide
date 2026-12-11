@@ -7,7 +7,7 @@ export function AuthShell({ active, brand, children }) {
   return (
     <div className="auth">
       <section className="auth-brand" aria-label="About Eventide">
-        <Link to="/events" className="brand-link">
+        <Link to="/events" className="brand-link" aria-label="Eventide home">
           <Logo size={40} />
           <span className="wordmark" style={{ fontSize: 24 }}>
             Eventide

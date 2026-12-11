@@ -4,7 +4,7 @@
 // server code, database/schema/NNN_x.test.js for the SQL files.
 module.exports = {
   testEnvironment: 'node',
-  roots: ['<rootDir>/src', '<rootDir>/../database'],
+  roots: ['<rootDir>/src', '<rootDir>/scripts', '<rootDir>/../database'],
   globalSetup: '<rootDir>/tests/globalSetup.js',
   testTimeout: 30000, // Neon may need a few seconds to wake a suspended compute
 };
