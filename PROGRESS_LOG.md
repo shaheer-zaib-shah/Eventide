@@ -666,3 +666,12 @@ Your decisions from the chat, built:
   - **Lighthouse:** added a meta description, `robots.txt` and a favicon (the missing favicon was the console error); the web font no longer blocks the first paint; the browse page keeps the trending banner's space while loading (layout shift 0.32 → 0.002); the logo link has a name; the trending dots have a 24 px tap area; category tiles and "Register now" no longer have hidden names that differ from their visible text. Result: 100 in all four categories on login and browse, mobile and desktop.
   - **Load:** the database pool was fixed at 10 connections. It is now `DB_POOL_MAX` (default 30). At 50 users 97.5% of requests finish under 500 ms; at 200 users the average is 1.45 s with no errors. NFR-01 is met at 50 users, not at 200, from this PC.
   - **Tests run (affected only):** client BrowseEventsPage and components 23/23 (one test now finds the Gaming tile by its visible name), server `eventRoutes` 47/47 and `systemRoutes` 5/5, lint clean.
+
+## 2026-12-11 — Deployment (branch `feature/deployment`)
+
+- **API on Render** (set up by Shaheer): `server/` as a web service in Singapore, next to the Neon database; `/api/health` reports the database connected.
+- **`client/vercel.json`:** `/api/*` is forwarded to the Render service; other paths go to `index.html` so reloading a page such as `/events/5` works.
+- **`TRUST_PROXY`** (`server/src/config/trustProxy.js`): behind Vercel and Render every request arrived from a proxy address, so the login rate limit would have counted all visitors as one. The setting is now read from the environment (default: this machine only, as before); Render uses `true`.
+- **Tests run (affected only):** `trustProxy.test.js` 3/3 (new), `systemRoutes` and `authRoutes` with config 33/33, lint clean.
+- **Full run before release:** server 65 suites, 508/508 passed (1064 s); client 162/162 (row T11-07). Two earlier full runs that day are not counted: the first had 2 failures from a dropped database connection in `030_registrations.test.js` (the file passes 4/4 on its own); in the second, a small test run was started while it was going, and its database reset removed rows the full run was using (11 failures). Rule kept since: one server test run at a time.
+- **Merged into main and tagged `v1.0`.**
