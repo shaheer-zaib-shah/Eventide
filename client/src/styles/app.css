@@ -211,7 +211,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .rail-logout:hover { color: var(--danger); border-color: var(--danger-line); background: var(--danger-bg); }
 .shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .topbar { position: sticky; top: 16px; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 18px; border-radius: var(--radius-xl); }
-.top-search { flex: 1; max-width: 560px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--muted); }
+.top-search { flex: 1; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: var(--muted); }
 .top-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(139, 124, 255, 0.18); }
 .top-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; outline: none; }
 .top-search input::placeholder { color: var(--hint); }
@@ -243,7 +243,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
   .user-text { display: none; }
   .user-link { padding: 4px; }
 }
-@media (max-width: 640px) { .content { padding: 4px 2px 32px; } }
+@media (max-width: 640px) {
+  .content { padding: 4px 2px 32px; }
+  /* Phones: the bar must fit 360 px without sideways scrolling. */
+  .topbar { gap: 8px; padding: 8px; }
+  .top-search { padding: 0 12px; }
+  .topbar-user { gap: 6px; }
+}
 
 /* ---- home ---- */
 .shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
@@ -587,9 +593,12 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 .host-light strong { color: #fff; }
 .trending-next { position: absolute; right: 18px; bottom: 18px; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.35); color: #fff; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .trending-next:hover { background: rgba(0, 0, 0, 0.55); }
-.dots { display: flex; justify-content: center; gap: 8px; }
-.dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.25); cursor: pointer; transition: width 0.2s, background 0.2s; }
-.dot.is-current { width: 26px; background: var(--accent); }
+.dots { display: flex; justify-content: center; gap: 0; }
+/* 24 px tap area around the small visible dot (WCAG target size). */
+.dot { min-width: 24px; height: 24px; padding: 0 8px; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.dot::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); transition: width 0.2s, background 0.2s; }
+.dot.is-current::before { width: 26px; background: var(--accent); }
+.trending-placeholder { min-height: 370px; }
 .browse-search { max-width: 520px; }
 .input-icon { position: relative; display: flex; align-items: center; }
 .input-icon svg { position: absolute; left: 15px; color: var(--hint); pointer-events: none; }
@@ -607,6 +616,7 @@ input.visually-hidden:focus-visible + *, .drop:focus-within { outline: 2px solid
 @media (max-width: 640px) {
   .trending-info h3 { font-size: 24px; }
   .event-art-hero { min-height: 340px; padding: 20px; }
+  .trending-placeholder { min-height: 410px; }
   .event-art-hero .event-art-icon { display: none; }
 }
 

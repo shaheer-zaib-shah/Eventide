@@ -45,7 +45,7 @@ export function eventArt(event) {
 // The browse page's category tiles: the server's four categories, shown with
 // the kinds of university events each one covers.
 export const CATEGORY_TILES = [
-  { value: '', label: 'All events', hint: 'Everything at NASCON', kind: 'general' },
+  { value: '', label: 'All events', hint: 'Every event on Eventide', kind: 'general' },
   { value: 'tech', label: 'Tech & Coding', hint: 'Hackathons, speed programming, AI', kind: 'hackathon' },
   { value: 'gaming', label: 'Gaming', hint: 'Valorant, FIFA, Tekken', kind: 'gaming' },
   { value: 'business', label: 'Business', hint: 'Case studies and pitches', kind: 'business' },

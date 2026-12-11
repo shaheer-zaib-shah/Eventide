@@ -21,59 +21,69 @@ Eventide is a web platform where organizers list events and competitions and par
 
 ## Technology
 
-- **Frontend:** React (Vite), responsive UI
-- **Backend:** Node.js 20 LTS, Express 4 — layered: routes → controllers → services → repositories
-- **Database:** PostgreSQL 16 (`btree_gist` extension for the venue-clash constraint)
-- **Real-time:** Server-Sent Events with polling fallback
-- **Testing:** Jest + Supertest
+- **Frontend:** React 19 (Vite), responsive from 360 px to 1920 px
+- **Backend:** Node.js 20+ and Express 4, layered: routes → controllers → services → repositories, with models holding the business rules
+- **Database:** PostgreSQL 18 on Neon (`btree_gist` for the venue-clash constraint); tables, triggers, functions, procedures and views in `database/schema.sql`
+- **Files:** payment screenshots in S3-compatible object storage (Neon Object Storage), or a local folder in development
+- **Real-time:** Server-Sent Events, with polling when the stream drops
+- **Testing:** Jest + Supertest (server, against a separate test database), Vitest + Testing Library (client)
 
 ## Repository Structure
 
 ```
 client/      React front end
 server/      Express API (src/routes, middleware, controllers, services, models, repositories, errors, live)
-database/    schema.sql, seed.sql
-docs/        SRS, SDS, diagrams (PlantUML), low-fidelity wireframes
+database/    schema.sql and seed.sql (the single creation scripts), built from
+             schema/ and seed/ (one numbered file per module, tests beside each)
+docs/        API, test table, bug log, refactoring write-up, diagrams, wireframes
 ```
 
 ## Getting Started
 
-> Construction starts after Assignment 3 approval; these steps describe the planned setup.
-
 ### Prerequisites
-- Node.js 20 LTS
-- PostgreSQL 16
-
-### Database setup
-```bash
-createdb eventide
-psql -d eventide -c "CREATE EXTENSION IF NOT EXISTS btree_gist;"
-psql -d eventide -f database/schema.sql
-psql -d eventide -f database/seed.sql
-```
+- Node.js 20 or later
+- PostgreSQL 16 or later (we use PostgreSQL 18 on Neon): one database for development and a separate one for the automated tests, because the tests wipe theirs
 
 ### Environment
-Copy `server/.env.example` to `server/.env` and fill in the values (never commit `.env`):
+Copy `server/.env.example` to `server/.env` (development) and to `server/.env.test` (tests), and fill in the values. The example file explains each one. Never commit either file.
+
+- `DATABASE_URL`, `DATABASE_URL_UNPOOLED`: the database (pooled for the app, direct for schema scripts)
+- `JWT_SECRET`: a long random string
+- `ALLOW_DB_RESET`: `true` only for a database that may be wiped (the test one)
+- `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`: the Admin account created at installation
+- `RECEIPT_STORAGE` and the `S3_` / `AWS_` values: where payment screenshots are kept
+
+### Database setup
+Either run the two single scripts on an empty database:
+```bash
+psql "$DATABASE_URL_UNPOOLED" -f database/schema.sql
+psql "$DATABASE_URL_UNPOOLED" -f database/seed.sql
 ```
-DATABASE_URL=postgres://<user>:<password>@localhost:5432/eventide
-JWT_SECRET=<long random string>
-CLIENT_ORIGIN=http://localhost:5173
-PORT=4000
+or let the server build it and also create the Admin account (this drops everything first, so it refuses unless `ALLOW_DB_RESET=true`):
+```bash
+cd server && npm install && npm run db:reset
 ```
+After changing a file in `database/schema/` or `database/seed/`, run `npm run db:build-schema` to rebuild the two single scripts.
 
 ### Run
 ```bash
-cd server && npm install && npm run dev     # API on http://localhost:4000
+cd server && npm install && npm run dev     # API on http://localhost:5000 (the UI forwards /api to it)
 cd client && npm install && npm run dev     # UI on http://localhost:5173
 ```
 
 ### Tests
 ```bash
-cd server && npm test
+cd server && npm test                 # rebuilds the test database, then all server tests
+cd server && npm run test:combined    # the same, with the database built from database/schema.sql
+cd client && npm test
 ```
 
 ## Documentation
 
+- [REST API](docs/API.md)
+- [Test table](docs/TEST_TABLE.md) and [bug log](docs/BUG_LOG.md)
+- [Refactoring write-up](docs/REFACTORING.md)
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Software Requirements Specification](docs/Eventide_SRS.pdf)
 - [Software Design Specification](docs/Eventide_SDS.pdf)
 - [Low-fidelity wireframes](docs/wireframes/Eventide_LowFi_Wireframes.pdf)

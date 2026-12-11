@@ -17,7 +17,7 @@ function SignupBrand() {
   return (
     <>
       <div className="pitch">
-        <p className="eyebrow">NASCON · Bahria University</p>
+        <p className="eyebrow">Events · Competitions · Workshops</p>
         <h2>
           Join <span className="grad-text">Eventide.</span>
         </h2>

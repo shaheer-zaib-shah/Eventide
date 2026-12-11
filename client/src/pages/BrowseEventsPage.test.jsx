@@ -69,9 +69,9 @@ describe('browse events (FR-EV-07)', () => {
     });
     renderAt('/events');
     await screen.findByRole('article', { name: 'Code Sprint' });
-    await userEvent.click(screen.getByRole('button', { name: 'Gaming' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Gaming/ }));
     expect(await screen.findByText(/No events match/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Gaming/ })).toHaveAttribute('aria-pressed', 'true');
     expect(calls.at(-1).path).toBe('/events?category=gaming&page=1&pageSize=12');
   });
 });

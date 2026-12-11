@@ -45,7 +45,7 @@ function TrendingBanner({ events }) {
             <span className="host host-light">
               <Avatar name={current.organizer?.name ?? 'Eventide'} size={30} />
               <span>
-                Hosted by <strong>{current.organizer?.name ?? 'NASCON'}</strong>
+                Hosted by <strong>{current.organizer?.name ?? 'the organizer'}</strong>
               </span>
             </span>
             <p className="trending-meta">
@@ -65,7 +65,7 @@ function TrendingBanner({ events }) {
                 <Icon name="users" size={16} /> {placesText(current)}
               </span>
             </p>
-            <Link to={`/events/${current.id}`} className="btn btn-primary" aria-label={`Open ${current.title}`}>
+            <Link to={`/events/${current.id}`} className="btn btn-primary" aria-label={`Register now for ${current.title}`}>
               Register now
               <Icon name="arrowRight" size={17} />
             </Link>
@@ -135,11 +135,13 @@ export function BrowseEventsPage() {
       <div className="page-head">
         <div>
           <h1>Browse events</h1>
-          <p className="page-sub">Hackathons, coding contests and every NASCON competition. Pick one to see its rounds, rules and fee.</p>
+          <p className="page-sub">Hackathons, coding contests, workshops and more, each with its own dates. Pick one to see its rounds, rules and fee.</p>
         </div>
       </div>
 
       {hot.length > 0 && <TrendingBanner events={hot} />}
+      {/* Keeps the banner's space while the first page loads, so the page does not jump. */}
+      {showBanner && !data && !error && <div className="trending-placeholder" aria-hidden="true" />}
 
       <form role="search" className="browse-search" onSubmit={(e) => e.preventDefault()}>
         <div className="field field-search">
@@ -173,7 +175,6 @@ export function BrowseEventsPage() {
                 key={tile.value}
                 type="button"
                 className="tile"
-                aria-label={tile.value ? tile.label.replace('Tech & Coding', 'Tech') : 'All'}
                 aria-pressed={category === tile.value}
                 onClick={() => pick(tile.value)}
                 style={{ '--tile-from': from, '--tile-to': to }}
