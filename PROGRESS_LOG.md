@@ -673,3 +673,5 @@ Your decisions from the chat, built:
 - **`client/vercel.json`:** `/api/*` is forwarded to the Render service; other paths go to `index.html` so reloading a page such as `/events/5` works.
 - **`TRUST_PROXY`** (`server/src/config/trustProxy.js`): behind Vercel and Render every request arrived from a proxy address, so the login rate limit would have counted all visitors as one. The setting is now read from the environment (default: this machine only, as before); Render uses `true`.
 - **Tests run (affected only):** `trustProxy.test.js` 3/3 (new), `systemRoutes` and `authRoutes` with config 33/33, lint clean.
+- **Full run before release:** server 65 suites, 508/508 passed (1064 s); client 162/162 (row T11-07). Two earlier full runs that day are not counted: the first had 2 failures from a dropped database connection in `030_registrations.test.js` (the file passes 4/4 on its own); in the second, a small test run was started while it was going, and its database reset removed rows the full run was using (11 failures). Rule kept since: one server test run at a time.
+- **Merged into main and tagged `v1.0`.**
