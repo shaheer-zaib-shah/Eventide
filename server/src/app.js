@@ -30,8 +30,8 @@ function createApp({ controllers, middleware }) {
   app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json({ limit: '100kb' }));
 
-  // Behind a proxy (e.g. Vite in development) req.ip should be the real client.
-  app.set('trust proxy', 'loopback');
+  // Behind a proxy (Vite in development; Vercel and Render when deployed) req.ip should be the real client.
+  app.set('trust proxy', config.trustProxy);
 
   app.use('/api', systemRoutes(controllers, middleware));
   app.use('/api/auth', authRoutes(controllers));
