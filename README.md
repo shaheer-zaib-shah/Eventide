@@ -78,6 +78,12 @@ cd server && npm run test:combined    # the same, with the database built from d
 cd client && npm test
 ```
 
+## Deployment
+
+- **API (`server/`) on Render:** web service, root directory `server`, build `npm ci && npm run build`, start `npm start`, health check `/api/health`, region Singapore (same as the Neon database). Environment: the variables in `server/.env.example` (`NODE_ENV=production`, `RECEIPT_STORAGE=s3`, `ALLOW_DB_RESET=false`, `TRUST_PROXY=true`, `CLIENT_ORIGIN` = the Vercel address); `PORT` is set by Render.
+- **Website (`client/`) on Vercel:** root directory `client`, Vite preset. `client/vercel.json` forwards `/api/*` to the Render service and sends every other path to `index.html`, so the site and the API share one address and no CORS setup is needed.
+- On Render's free plan the API sleeps after 15 minutes without requests; the first request after that takes about a minute.
+
 ## Documentation
 
 - [REST API](docs/API.md)
