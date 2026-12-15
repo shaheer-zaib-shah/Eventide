@@ -1,4 +1,4 @@
-// A round's standings (FR-JDG-04, BR-14). Groups the judges' weighted totals
+// A round's standings (FR-JDG-04, BR-09). Groups the judges' weighted totals
 // per entry in a Map, averages them, sorts highest first and gives competition
 // ranks in one pass: equal scores share a rank and the next rank skips (1, 1, 3).
 // Entries nobody has scored yet are listed after the ranked ones, unranked.
