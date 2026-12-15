@@ -211,7 +211,7 @@ Rows are added when each module is completed. "Actual" is the observed result of
 | T5-03 | FR-JDG-03, UC-08 3a | Mark 12 out of 10; a missing mark; 3 decimals | 400 naming the criterion ("Idea: marks must be between 0 and 10", "Demo: enter a mark") | as expected | Pass | `routes/judgingRoutes.test.js`, `models/judging/ScoreSheet.test.js` |
 | T5-04 | FR-JDG-03 | Save a full sheet, then change it | Total 8.00, then 9.00; marks and feedback kept | as expected | Pass | `routes/judgingRoutes.test.js` |
 | T5-05 | FR-JDG-04 | Judges give 8.0 and 9.0 | Round score 8.50 | as expected | Pass | `models/judging/Leaderboard.test.js`, `routes/judgingRoutes.test.js` |
-| T5-06 | FR-JDG-04, BR-14 | Two entries on 8.50, one on 5.00 | Ranks 1, 1, 3; unscored entries listed last, unranked | as expected | Pass | `Leaderboard.test.js`, `050_judging.test.js` (view) |
+| T5-06 | FR-JDG-04, BR-09 | Two entries on 8.50, one on 5.00 | Ranks 1, 1, 3; unscored entries listed last, unranked | as expected | Pass | `Leaderboard.test.js`, `050_judging.test.js` (view) |
 | T5-07 | UC-09 | Leaderboard before publishing: participant, visitor, assigned judge, organizer | 403, 403, 200, 200 | as expected | Pass | `routes/judgingRoutes.test.js`, `ScoringService.test.js` |
 | T5-08 | FR-JDG-05, UC-10 | Publish by another organizer or a judge; by the organizer; again | 403; 200 with winners (ties share a place); 409 | as expected | Pass | `routes/judgingRoutes.test.js` |
 | T5-09 | FR-JDG-05, BR-15 | Change marks or criteria after publishing; un-publish in SQL | 422 "scores are locked"; 422; refused by `event_rounds_results_locked` | as expected | Pass | `routes/judgingRoutes.test.js`, `050_judging.test.js` |

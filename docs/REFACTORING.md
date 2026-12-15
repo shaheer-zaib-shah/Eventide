@@ -8,7 +8,7 @@ Each refactoring below changed how the code is organised without changing what i
 
 **Smell.** In Module 2 the venue booking rules (BR-01 no clash, BR-02 enough seats, no archived venue) were first written straight into `EventController`, once in `create` and again in `addRound`. The controller reached past the service into `VenueRepository`, so an HTTP class held business rules, the same 20 lines existed twice, and the rules could not be tested without the web layer.
 
-Before (`server/src/controllers/EventController.js`, commit `b7e6410`), repeated in both methods:
+Before (`server/src/controllers/EventController.js`, commit `ce497a4`), repeated in both methods:
 
 ```js
 // Venue booking checks (BR-01 clash, BR-02 capacity).
@@ -23,7 +23,7 @@ const bookings = await this.#venueRepository.bookingsNear(venue.id, slot);
 
 **Technique.** *Extract Class* (Fowler), then *Move Method*: the checks moved into a new `server/src/services/VenueScheduler.js`, called by `EventService`. The controller now only maps HTTP to the service.
 
-After (commit `0c1a84c`):
+After (commit `18543fc`):
 
 ```js
 class VenueScheduler {
@@ -52,7 +52,7 @@ class VenueScheduler {
 
 `PaymentFactory` builds the right subclass from `payment_type`, and `PaymentService` keeps one small table (`#kinds`) of where each item lives. The verify flow itself has no branch on the type.
 
-**Commits.** `176ba3f` (Module 4, registrations only) → `c9dd65d` (Module 8: hooks and `#kinds` introduced, sponsorships added) → `de2fed9` (Module 9: hostel stays added as a third subclass with no change to the verify or reject flow).
+**Commits.** `7b43157` (Module 4, registrations only) → `8e70e2f` (Module 8: hooks and `#kinds` introduced, sponsorships added) → `1fcaaa8` (Module 9: hostel stays added as a third subclass with no change to the verify or reject flow).
 
 **Kept the same.** All Module 4 payment tests kept passing in Module 8; each subclass has its own test beside it (`RegistrationPayment.test.js`, `SponsorshipPayment.test.js`, `AccommodationPayment.test.js`, `PaymentFactory.test.js`).
 
@@ -64,7 +64,7 @@ class VenueScheduler {
 
 **Technique.** *Extract Function* in SQL: `fn_expire_holds_list()` (in `database/schema/070_notifications.sql`) now holds the rule and returns each expired registration; `fn_expire_holds()` only counts from it.
 
-**Commit.** `5780cb3` (Module 7).
+**Commit.** `a0a0c11` (Module 7).
 
 **Kept the same.** The Module 4 database tests for hold expiry (`040_payments.test.js`) pass unchanged; `070_notifications.test.js` covers the list version.
 
@@ -76,8 +76,8 @@ class VenueScheduler {
 
 **Technique.** *Extract Component* (Extract Function for React):
 
-- `client/src/components/StayActions.jsx`: the check-in and check-out button for a hostel guest, used by the Admin's Hostel page and the organizer's Guests page (commit `de2fed9`).
-- `client/src/components/BarList.jsx`: the single-colour bar chart with values on the bars, first written inside `ReportsPage.jsx` in Module 9 and moved out in Module 10 so the dashboards draw the same chart (commit `e2c5d62`).
+- `client/src/components/StayActions.jsx`: the check-in and check-out button for a hostel guest, used by the Admin's Hostel page and the organizer's Guests page (commit `1fcaaa8`).
+- `client/src/components/BarList.jsx`: the single-colour bar chart with values on the bars, first written inside `ReportsPage.jsx` in Module 9 and moved out in Module 10 so the dashboards draw the same chart (commit `5e82178`).
 
 **Kept the same.** `ReportsPage.test.jsx` passed unchanged after `BarList` was extracted; `BarList.test.jsx` tests it on its own.
 
@@ -89,7 +89,7 @@ class VenueScheduler {
 
 **Technique.** *Move* (file structure): every test file now sits next to the file it tests (`X.js` → `X.test.js`, SQL files → `NNN_x.test.js`), one test file per tested file. Jest finds them under `server/src`, `server/scripts` and `database/`.
 
-**Commit.** `516c903`.
+**Commit.** `aa18095`.
 
 **Kept the same.** Test code unchanged; the same results before and after the move (server 271/271, client 60/60).
 

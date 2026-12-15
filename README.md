@@ -35,7 +35,7 @@ client/      React front end
 server/      Express API (src/routes, middleware, controllers, services, models, repositories, errors, live)
 database/    schema.sql and seed.sql (the single creation scripts), built from
              schema/ and seed/ (one numbered file per module, tests beside each)
-docs/        API, test table, bug log, refactoring write-up, diagrams, wireframes
+docs/        API, test table, bug log, refactoring write-up, SRS and SDS, diagrams, wireframes, prototype, screenshots
 ```
 
 ## Getting Started
@@ -90,15 +90,20 @@ cd client && npm test
 - [Test table](docs/TEST_TABLE.md) and [bug log](docs/BUG_LOG.md)
 - [Refactoring write-up](docs/REFACTORING.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Software Requirements Specification](docs/Eventide_SRS.pdf)
-- [Software Design Specification](docs/Eventide_SDS.pdf)
+- [Software Requirements Specification, version 2.0](docs/Eventide_SRS.pdf)
+- [Software Design Specification, version 2.0](docs/Eventide_SDS.pdf)
+- High-fidelity prototype, 47 clickable screens in the final look: open `docs/prototype/index.html` in a browser
 - [Low-fidelity wireframes](docs/wireframes/Eventide_LowFi_Wireframes.pdf)
-- [Diagram sources (PlantUML)](docs/diagrams)
+- Diagrams: [version 2.0, draw.io](docs/diagrams/v2); [version 1.0 and sequence diagrams, PlantUML](docs/diagrams)
 - [Progress log](PROGRESS_LOG.md)
 
 ## Screenshots
 
-_Screenshots of the running website will be added during construction (Assignment 4)._
+| | |
+|---|---|
+| **Participant dashboard**<br>![Participant dashboard](docs/screenshots/participant-dashboard.png) | **Upcoming events**<br>![Upcoming events](docs/screenshots/events.png) |
+| **Organizer dashboard**<br>![Organizer dashboard](docs/screenshots/organizer-dashboard.png) | **Verify payments**<br>![Verify payments](docs/screenshots/verify-payments.png) |
+| **Live leaderboard**<br>![Live leaderboard](docs/screenshots/leaderboard.png) | **Event chat, moderated by the Admin**<br>![Event chat, moderated by the Admin](docs/screenshots/event-chat.png) |
 
 ## Team
 

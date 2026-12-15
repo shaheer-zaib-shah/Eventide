@@ -21,7 +21,7 @@ function SignupBrand() {
         <h2>
           Join <span className="grad-text">Eventide.</span>
         </h2>
-        <p className="lead">Sign up as a participant to enter hackathons, coding contests and the rest of NASCON, or as a sponsor to back them.</p>
+        <p className="lead">Sign up as a participant to enter hackathons, coding contests and tournaments, or as a sponsor to back them.</p>
       </div>
       <ol className="steps" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {STEPS.map(([title, text], i) => (

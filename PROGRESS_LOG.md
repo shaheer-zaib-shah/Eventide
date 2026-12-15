@@ -71,7 +71,7 @@ GET /api/health → HTTP 200
 
 ### 7. Committed the setup work
 - Created branch `chore/neon-db-setup` (feature work stays off `main`, CEP rule C-07).
-- Commit `43908bc` "Connect server to Neon PostgreSQL with a pg pool and health check": `.gitignore`, `neon.ts`, root `package.json`/lock, `PROGRESS_LOG.md`, `server/.env.example`, `server/package.json`/lock, `server/src/`.
+- Commit `eb092d4` "Connect server to Neon PostgreSQL with a pg pool and health check": `.gitignore`, `neon.ts`, root `package.json`/lock, `PROGRESS_LOG.md`, `server/.env.example`, `server/package.json`/lock, `server/src/`.
 - Checked before committing: no `.env`/`.env.local` files and no connection strings staged.
 - Left out on purpose: the deleted files in `docs/` and the untracked `CONTEXT/` folder (team decision). Not pushed yet.
 
@@ -138,7 +138,7 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 
 ## 2026-12-08 — Module 0 merged; branch-per-module rule
 
-- Pushed `feature/module-0-foundations`, merged it into `main` with `--no-ff` ("Merge Module 0: foundations", 8f07c52) and pushed `main`. Re-ran both test suites on `main`: server 60/60, client 14/14.
+- Pushed `feature/module-0-foundations`, merged it into `main` with `--no-ff` ("Merge Module 0: foundations", dfd0f37) and pushed `main`. Re-ran both test suites on `main`: server 60/60, client 14/14.
 - **New rule (user):** every module gets its own branch `feature/module-N-<name>` from `main`, pushed at the start; when the module's tests pass it is merged into `main` with `--no-ff`, tests are re-run on `main`, `main` is pushed, and the next module's branch is created. `main` must always work. Saved in the project notes.
 - `gh` (GitHub CLI) is not installed, so merges are done locally with git instead of GitHub pull requests.
 - Created and pushed `feature/module-1-users`.
@@ -199,7 +199,7 @@ Branch `feature/module-0-foundations` (from `chore/neon-db-setup`).
 
 ## 2026-12-08 — Module 1 merged; Module 2 branch
 
-- Merged `feature/module-1-users` into `main` with `--no-ff` ("Merge Module 1: user management", f9de23e). On `main`: server 133/133, client 34/34, both lints clean, client build OK. Pushed `main`.
+- Merged `feature/module-1-users` into `main` with `--no-ff` ("Merge Module 1: user management", 4229d9c). On `main`: server 133/133, client 34/34, both lints clean, client build OK. Pushed `main`.
 - Created and pushed `feature/module-2-events` (Events & Venue Scheduling).
 
 ## 2026-12-08 — Fix: Eventide is a multi-event platform, not one convention
@@ -223,7 +223,7 @@ Branch `feature/module-2-events`.
 - **Database** (`020_events.sql`, seed `020_venues.sql`): `venues` (unique name ignoring case, archived flag), `events` (own time window, team sizes 2–10 check, fee/prize/entries checks), `event_rounds` with the exclusion constraint `event_rounds_no_overlap` (active rounds only, back-to-back allowed) and a trigger keeping rounds inside the event window, `round_criteria`. Six starter venues seeded. No convention dates (multi-event decision).
 - **Models:** `TimeSlot` (overlaps / contains / describe in Pakistan time), `Venue`, `Event` (seats needed, status steps, registration open), `EventRound` + `Criterion` (weights = 100).
 - **API:** venues CRUD (Admin; delete refused with upcoming bookings, past-only venues archived, capacity cut refused below an upcoming event's need); `GET /api/venues/schedule?date=` timeline; events: public browse with category/search, detail (drafts only for owner/Admin), create (DRAFT + "Main" round), edit (re-checks every round; Main moves with the event; fee/type fixed after publishing), status flow (cancel frees venue slots), my events, add/move/delete rounds, replace criteria.
-- **Refactoring for the report (SDS 3.6):** commit `0cc1061` has the clash and capacity checks written twice inside `EventController`; commit `db14995` extracts them into `VenueScheduler` (Map<venueId, Booking[]>, loop with `TimeSlot.overlaps`). Same API tests pass before and after.
+- **Refactoring for the report (SDS 3.6):** commit `ce497a4` has the clash and capacity checks written twice inside `EventController`; commit `18543fc` extracts them into `VenueScheduler` (Map<venueId, Booking[]>, loop with `TimeSlot.overlaps`). Same API tests pass before and after.
 - **Deferred:** FR-EV-06's "notify every registered participant" needs registrations (Module 3) and notifications (Module 5); the hook point is in `EventService.updateEvent`. Seats left shows the maximum until Module 3 counts registrations.
 - Also removed the last NASCON wording (README, package descriptions); added `TZ` to config for time messages.
 - Tests: **server 210/210** (new: 45 API, 10 DB, 18 unit), lint clean. T2-01..T2-27 in TEST_TABLE.
@@ -264,7 +264,7 @@ Built the seven screens approved in the design canvas "Eventide Module 2 pages".
 
 ## 2026-12-08 — Module 2 merged; Module 3 branch
 
-- Merged `feature/module-2-events` into `main` with `--no-ff` (merge commit `7d68498`). On main: client 53/53, server 210/210, lint clean, build OK.
+- Merged `feature/module-2-events` into `main` with `--no-ff` (merge commit `6ed885f`). On main: client 53/53, server 210/210, lint clean, build OK.
 - Created branch `feature/module-3-registration`.
 
 ## 2026-12-09 — Module 3 (Participant Registration): database and API
@@ -336,7 +336,7 @@ Built the three screens approved in the "Eventide Module 3 pages" canvas.
 
 ## 2026-12-09 — Module 3 merged; Module 4 branch
 
-- Merged `feature/module-3-registration` into `main` with `--no-ff` (merge commit `a47f5ff`). On main: client 60/60, server 245/245, lint clean, build OK.
+- Merged `feature/module-3-registration` into `main` with `--no-ff` (merge commit `b4f9006`). On main: client 60/60, server 245/245, lint clean, build OK.
 - Created branch `feature/module-4-payments`.
 
 ## 2026-12-09 — Module 4: Payments and Finance, backend
@@ -612,7 +612,7 @@ Your decisions from the chat, built:
 
 ## 2026-12-10 — Module 9 merged into main
 
-- `feature/module-9-accommodation-reports` merged `--no-ff` into `main` (merge 5022dd4).
+- `feature/module-9-accommodation-reports` merged `--no-ff` into `main` (merge e445477).
 - Retest on main: client lint clean, 155/155; server lint clean, full run 469/491 with 22 failures in 5 files, all network drops (`getaddrinfo ENOTFOUND` on the Neon host and 30 s timeouts, run times of hours from the machine sleeping). Those 5 files rerun: 36/36 passed.
 - Dev database reset with the Module 9 schema and hostel seed.
 
@@ -641,7 +641,7 @@ Your decisions from the chat, built:
 
 ## 2026-12-10 — Module 10 merged into main
 
-- `feature/module-10-dashboards` merged `--no-ff` into `main` (merge 5db995b); no new commits on GitHub's main in between.
+- `feature/module-10-dashboards` merged `--no-ff` into `main` (merge 3b82629); no new commits on GitHub's main in between.
 - Retest on main: client lint clean, 161/161; server lint clean, full run on a freshly reset test branch 501/501.
 - Fahad's dashboard (`HomePage.jsx`) is the base: his layout, stat tiles, event rows, open-event cards, quick actions and chats panel are kept; its figures now come from `GET /api/dashboard` instead of being counted in the browser, and some of his content changed: participant "Coming up" tile → "Room" and "Unread chat" (wireframe S2), "Your upcoming events" list → upcoming rounds table; organizer "Open for entries", "Happening now" and "Drafts" tiles folded into "Your events" (plus confirmed entries, payments to verify, income); judge, sponsor and Admin boards got more figures; his three dashboard tests were replaced by six against the new API.
 - Dev database not touched (no schema change).
@@ -675,3 +675,13 @@ Your decisions from the chat, built:
 - **Tests run (affected only):** `trustProxy.test.js` 3/3 (new), `systemRoutes` and `authRoutes` with config 33/33, lint clean.
 - **Full run before release:** server 65 suites, 508/508 passed (1064 s); client 162/162 (row T11-07). Two earlier full runs that day are not counted: the first had 2 failures from a dropped database connection in `030_registrations.test.js` (the file passes 4/4 on its own); in the second, a small test run was started while it was going, and its database reset removed rows the full run was using (11 failures). Rule kept since: one server test run at a time.
 - **Merged into main and tagged `v1.0`.**
+
+## 2026-12-15 — Assignment 4 documents
+
+- **SRS and SDS version 2.0** (`docs/Eventide_SRS`, `docs/Eventide_SDS`, Word and PDF): corrected to match the finished website, with new diagrams and a closing table of every change since version 1.0 and its reason.
+- **Diagrams** redrawn from the code and `database/schema.sql` (`docs/diagrams/v2`, draw.io files and pictures). The sequence diagrams stay as in version 1.0; the SDS notes the classes that were renamed.
+- **High-fidelity prototype** (`docs/prototype/index.html`): one file with 47 clickable screens in the final look, for all five roles. It was made from the finished website's own pages, run on the test database with sample data.
+- **Fix:** the sign-up page still said "the rest of NASCON"; it now says "tournaments".
+- **README:** screenshots of the website and links to the new documents.
+- **Corrections:** seven commit numbers in this log pointed at commits that are not on `main`; they now name the matching commits on `main`. The rule for shared ranks is BR-09, not BR-14 (test T5-06 and the comment in `Leaderboard.js`).
+- Tests run (affected only): `SignupPage.test.jsx` and lint. The test database was reset for the sample data; the dev database was not touched.
