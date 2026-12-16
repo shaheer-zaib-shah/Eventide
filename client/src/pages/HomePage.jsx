@@ -13,7 +13,7 @@ import { StatusBadge } from '../components/eventUi';
 import { BarList } from '../components/BarList';
 import { ErrorAlert } from '../components/ui';
 import { Icon, iconForPath } from '../components/icons';
-import { formatDay, formatMoment, formatTime, money, REGISTRATION_STATUS, timeLeft } from '../lib/eventFormat';
+import { formatDay, formatMoment, formatTime, money, moneyTotal, REGISTRATION_STATUS, timeLeft } from '../lib/eventFormat';
 import { ROOM_TYPE_LABEL, STAY_STATUS } from '../lib/stayFormat';
 import { SPONSORSHIP_STATUS } from '../lib/sponsorFormat';
 
@@ -272,7 +272,7 @@ function OrganizerBoard({ w }) {
         <StatTile label="Your events" value={s.events} note={`${s.ongoing} happening now · ${plural(s.drafts, 'draft')}`} icon="star" />
         <StatTile label="Confirmed entries" value={s.confirmedEntries} note={`in ${plural(s.open, 'open event')}`} icon="ticket" tone="lime" />
         <StatTile label="Payments to verify" value={s.paymentsToVerify} note={s.oldestPendingAt ? `oldest ${formatMoment(s.oldestPendingAt)}` : null} icon="card" tone="amber" />
-        <StatTile label="Income verified" value={money(s.incomeVerified)} note={`${money(s.incomePending)} pending`} icon="activity" tone="cyan" />
+        <StatTile label="Income verified" value={moneyTotal(s.incomeVerified)} note={`${moneyTotal(s.incomePending)} pending`} icon="activity" tone="cyan" />
       </dl>
       <Attention
         items={[

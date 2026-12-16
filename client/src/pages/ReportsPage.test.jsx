@@ -56,6 +56,24 @@ describe('reports page', () => {
     expect(calls.some((c) => c.path === '/reports/venues?from=2026-12-01')).toBe(true);
   });
 
+  test('a total of nothing is shown as PKR 0, not Free', async () => {
+    const revenue = {
+      ...participation,
+      type: 'revenue',
+      totals: [{ label: 'Verified', value: 500, unit: 'PKR' }, { label: 'Pending', value: 0, unit: 'PKR' }],
+      tables: [],
+    };
+    loggedInAs(USERS.organizer, {
+      'GET /reports/participation': () => [200, { report: participation }],
+      'GET /reports/revenue': () => [200, { report: revenue }],
+    });
+    renderAt('/reports');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Revenue' }));
+    expect(await screen.findByText('PKR 500')).toBeInTheDocument();
+    expect(screen.getByText('PKR 0')).toBeInTheDocument();
+    expect(screen.queryByText('Free')).not.toBeInTheDocument();
+  });
+
   test('Export CSV downloads the file for the same report and dates', async () => {
     const calls = loggedInAs(USERS.admin, {
       'GET /reports/participation': (_body, path) =>

@@ -7,7 +7,7 @@ import { reportsApi } from '../api/eventsApi';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../context/AuthContext';
 import { ErrorAlert, TextField } from '../components/ui';
-import { money } from '../lib/eventFormat';
+import { moneyTotal } from '../lib/eventFormat';
 import { BarList } from '../components/BarList';
 
 const REPORTS = [
@@ -32,7 +32,7 @@ const CHARTS = {
 const MAX_BARS = 12;
 
 function show(value, unit) {
-  if (unit === 'PKR') return money(value);
+  if (unit === 'PKR') return moneyTotal(value);
   if (unit === '%') return `${value}%`;
   return typeof value === 'number' ? value.toLocaleString('en-US') : value;
 }

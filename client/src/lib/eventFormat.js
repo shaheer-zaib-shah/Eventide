@@ -69,6 +69,11 @@ export function money(amount) {
   return amount > 0 ? `PKR ${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'Free';
 }
 
+// For totals and income, where nothing collected is "PKR 0", not "Free".
+export function moneyTotal(amount) {
+  return amount > 0 ? money(amount) : 'PKR 0';
+}
+
 export function entryText(event) {
   if (event.type !== 'team') return 'Individual';
   return event.minTeamSize === event.maxTeamSize

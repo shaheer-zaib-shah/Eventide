@@ -685,3 +685,9 @@ Your decisions from the chat, built:
 - **README:** screenshots of the website and links to the new documents.
 - **Corrections:** seven commit numbers in this log pointed at commits that are not on `main`; they now name the matching commits on `main`. The rule for shared ranks is BR-09, not BR-14 (test T5-06 and the comment in `Leaderboard.js`).
 - Tests run (affected only): `SignupPage.test.jsx` and lint. The test database was reset for the sample data; the dev database was not touched.
+
+## 2026-12-16 — Fix: totals of zero said "Free" (bug B-08)
+
+- **Problem:** the Revenue report and the organizer's "Income verified" tile showed "Free" when nothing had been collected.
+- **Fix:** new `moneyTotal()` in `client/src/lib/eventFormat.js` shows "PKR 0" for totals; event fees still say "Free".
+- **Tests run (affected only):** `ReportsPage.test.jsx` (one new test) and `HomePage.test.jsx`, 10/10; lint clean.
